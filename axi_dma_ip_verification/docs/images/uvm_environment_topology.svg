@@ -82,7 +82,7 @@
   <path class="wire" d="m1245,610l0,-260l0,0l0,-35" id="svg_55"/>
   <path class="wire" d="m1350,639l50,0l0,-215l30,0" id="svg_56"/>
   <rect class="group" height="190" id="svg_57" width="690" x="280" y="715"/>
-  <text class="group-title" id="svg_58" text-anchor="middle" x="625" y="748">DUT: axi_dma_subsystem</text>
+  <text class="group-title" id="svg_58" text-anchor="middle" x="625" y="748">DUT: axi_dma_ip</text>
   <rect class="node" height="46" id="svg_59" width="610" x="320" y="770"/>
   <text class="body" id="svg_60" text-anchor="middle" x="625" y="800">dma_desc_manager</text>
   <rect class="node" height="50" id="svg_61" width="610" x="320" y="835"/>

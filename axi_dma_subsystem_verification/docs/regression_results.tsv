@@ -1,0 +1,33 @@
+test	result	uvm_error	uvm_fatal	irq_checked_cycles	intents	accepted	completions
+amd_axi_vip_smoke_test	PASS	0	0				
+dma_subsys_vip_manager_smoke_test	PASS	0	0				
+dma_subsys_env_smoke_test	PASS	0	0	25	0	0	0
+dma_subsys_ral_smoke_test	PASS	0	0	119	0	0	0
+dma_subsys_ch0_to_ch1_test	PASS	0	0	356	1	1	1
+dma_subsys_completion_reorder_test	PASS	0	0	450	2	2	2
+dma_subsys_ch1_to_ch0_test	PASS	0	0	306	1	1	1
+dma_subsys_crossbar_path_matrix_test	PASS	0	0	1020	4	4	4
+dma_subsys_transfer_length_boundary_test	PASS	0	0	3092	11	11	11
+dma_subsys_register_access_policy_test	PASS	0	0	447	0	0	0
+dma_subsys_axi_burst_shape_test	PASS	0	0	1133	0	0	0
+dma_subsys_route_contention_test	PASS	0	0	1661	3	3	3
+dma_subsys_completion_order_reverse_test	PASS	0	0	547	2	2	2
+dma_subsys_irq_mask_multi_pending_test	PASS	0	0	817	4	4	4
+dma_subsys_descriptor_error_test	PASS	0	0	1888	9	7	7
+dma_subsys_abort_timing_test	PASS	0	0	2318	3	3	3
+dma_subsys_reset_recovery_test	PASS	0	0	1116	2	2	1
+dma_subsys_memory_response_error_test	PASS	0	0	890	4	4	4
+dma_subsys_status_fault_injection_test	PASS	0	0	907	6	5	4
+dma_subsys_axil_protocol_timing_test	PASS	0	0	149	0	0	0
+dma_subsys_irq_status_separation_test	PASS	0	0	272	1	1	1
+dma_subsys_status_fault_expansion_test	PASS	0	0	699	3	3	3
+dma_subsys_abort_phase_matrix_test	PASS	0	0	2658	5	5	5
+dma_subsys_toggle_value_sweep_test	PASS	0	0	34662	11	11	11
+dma_subsys_axil_condition_closure_test	PASS	0	0	4730	2	1	1
+dma_subsys_tag_counter_rollover_test	PASS	0	0	28134	258	258	258
+dma_subsys_legal_extent_test	PASS	0	0	83095	4	4	4
+dma_subsys_axi_attribute_toggle_test	PASS	0	0	254	0	0	0
+dma_subsys_fsm_reset_arc_test	PASS	0	0	3204	17	17	2
+dma_subsys_bus_toggle_closure_test	PASS	0	0	120568	8	8	8
+dma_subsys_legal_tag_rollover_test	PASS	0	0	19687	130	130	130
+dma_subsys_random_stress_test	PASS	0	0	910604	450	450	450

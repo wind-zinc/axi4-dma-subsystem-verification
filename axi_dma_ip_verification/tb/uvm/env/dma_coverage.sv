@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 /*
  * Central functional-coverage anchor.
  *
@@ -214,7 +216,7 @@ class dma_coverage extends uvm_subscriber #(axil_item);
         cp_reject_invalid: coverpoint status[8];
         /*
          * A mismatch requires corrupting the private DMA status interface.
-         * It is covered in a manager unit test, not through this subsystem's
+         * It is covered in a manager unit test, not through this IP's
          * software-visible frontdoor.
          */
         cp_status_mismatch: coverpoint status[9] {

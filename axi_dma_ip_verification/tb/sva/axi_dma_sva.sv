@@ -71,7 +71,7 @@ module axi_dma_axil_sva #(
 endmodule
 
 
-/* AXI memory-master protocol properties at the subsystem boundary. */
+/* AXI memory-master protocol properties at the IP boundary. */
 module axi_dma_bus_sva #(
     parameter int AXI_ADDR_WIDTH  = 16,
     parameter int AXI_DATA_WIDTH  = 32,
@@ -301,7 +301,7 @@ module axi_dma_internal_sva #(
 endmodule
 
 
-bind axi_dma_subsystem axi_dma_bus_sva #(
+bind axi_dma_ip axi_dma_bus_sva #(
     .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
     .AXI_DATA_WIDTH(AXI_DATA_WIDTH),
     .AXI_ID_WIDTH(AXI_ID_WIDTH)
@@ -327,7 +327,7 @@ bind axi_dma_subsystem axi_dma_bus_sva #(
     .m_axi_rvalid(m_axi_rvalid), .m_axi_rready(m_axi_rready)
 );
 
-bind axi_dma_subsystem axi_dma_internal_sva #(
+bind axi_dma_ip axi_dma_internal_sva #(
     .ADDR_WIDTH(AXI_ADDR_WIDTH),
     .DATA_WIDTH(AXIS_DATA_WIDTH),
     .LEN_WIDTH(LEN_WIDTH),

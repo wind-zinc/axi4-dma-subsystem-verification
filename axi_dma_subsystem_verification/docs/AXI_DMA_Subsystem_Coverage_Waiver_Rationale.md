@@ -8,7 +8,7 @@ This document explains the reviewed exclusions stored in:
 sim/exclusions/subsystem_unreachable.el
 ```
 
-The checked-in `.el` file contains 6 line-block, 22 condition, 170 toggle, 2 FSM-transition, and 2 branch directives.
+The checked-in `.el` file contains 6 line-block, 22 condition, 164 toggle, 2 FSM-transition, and 2 branch directives.
 
 The file applies only to structural code coverage for the configured subsystem RTL. Assertions and functional covergroups are reported but are never waived by this file.
 
@@ -18,7 +18,7 @@ The current `.el` contains the following exclusion directives:
 |---|---:|---|
 | Line (`Block`) | 6 | Unreachable statements in the integrated command/abort handshake. |
 | Condition | 22 | Impossible Boolean vectors created by prerequisite or direct-handshake relationships. |
-| Toggle | 170 | Constant, statically assigned, alignment, width, address-window, or protocol-configuration bits. A directive may cover a bit range. |
+| Toggle | 164 | Constant, statically assigned, alignment, width, address-window, or protocol-configuration bits. A directive may cover a bit range. |
 | FSM transition | 2 | One impossible direct transition in each channel manager FSM. |
 | Branch | 2 | Unreachable inner/default alternatives. |
 
@@ -29,16 +29,17 @@ These are not waivers for observed failures. They are coverage-object exclusions
 The launcher applies the file through URG as follows:
 
 ```bash
-urg -dir <merged.vdb> \
+urg -dir /absolute/path/to/merged.vdb \
   -metric line+cond+tgl+fsm+branch+assert+group \
+  -flex_merge union \
   -elfile sim/exclusions/subsystem_unreachable.el \
   -excl_strict \
-  -report <report-directory>
+  -report /absolute/path/to/report
 ```
 
 The sign-off flow applies `-excl_strict`. The `.el` contains module checksums and object IDs tied to the source and elaboration; a checksum mismatch stops the exclusion file from applying.
 
-The reviewed file was also cleaned against `attempts.log`. Exclusions that referred to already-covered objects were removed. This avoids the URG warning that attempts to exclude covered objects were ignored.
+Covered objects remain in the scored result. Structural exclusions require an object-level configuration or reachability basis; functional groups and assertion outcomes retain their own reporting scope.
 
 ## 3. Line exclusions
 
@@ -100,14 +101,14 @@ Two `dma_ctrl_regs` branches are excluded:
 
 ### 7.1 `axi_dma_subsystem_core`
 
-The core section contains 102 grouped toggle directives. They fall into the following reviewed families.
+The core section contains 100 grouped toggle directives. They fall into the following reviewed families.
 
 #### AXI-Lite address alignment and local response encoding
 
 | Signals | Excluded bits | Reason |
 |---|---|---|
 | `s_axil_awaddr`, `s_axil_araddr` | `[1:0]` | All software accesses are 32-bit aligned. |
-| `axil_m_awaddr`, `axil_m_araddr` | low two bits in each packed local lane | Each local AXI-Lite block receives word-aligned addresses. Covered higher bits were removed from the waiver. |
+| `axil_m_awaddr`, `axil_m_araddr` | low two bits in each packed local lane | Each local AXI-Lite block receives word-aligned addresses. Higher programmable bits remain scored. |
 | `ctrl_awaddr`, `ctrl_araddr`, `irq_awaddr`, `irq_araddr` | low two bits of each packed local lane | Each channel/global local address is word aligned; ranges such as `[13:12]` are the low bits of the second packed channel lane. |
 | `axil_m_bresp`, `axil_m_rresp`, `ctrl_bresp`, `ctrl_rresp`, `irq_bresp`, `irq_rresp` | response bit 0 of local lanes | Local targets generate OKAY (`00`) or SLVERR (`10`), so bit 0 remains zero. Top-level DECERR behavior is tested separately. |
 
@@ -137,7 +138,6 @@ The core section contains 102 grouped toggle directives. They fall into the foll
 | Signals | Excluded bits | Reason |
 |---|---|---|
 | `cmd_payload[0].src_ch` | channel-owner bit | Lane 0 is statically bound to CH0. |
-| `cmd_payload[0].src_addr`, `cmd_payload[1].dst_addr` | alignment bits | DMA addresses are aligned with `ENABLE_UNALIGNED=0`. |
 | `completion[0/1].completed_len` | `[19:17]` | A legal transfer cannot exceed one 64-KiB RAM window. Length bit 16 is exercised by the legal-extent test. |
 | `completion[0].hw_tag[7]` | owner/tag high bit | Completion lane 0 is permanently associated with DMA0. |
 | `completion[0].owner_ch` | owner bit | Each completion array lane is statically assigned to its channel. |
@@ -148,10 +148,9 @@ The core section contains 102 grouped toggle directives. They fall into the foll
 
 ### 7.2 `dma_desc_manager`
 
-Thirteen toggle directives repeat manager-local versions of integration invariants:
+Nine toggle directives repeat manager-local versions of integration invariants:
 
 - CH0/CH1 lane ownership fixes selected channel bits.
-- `cmd_payload` and `cmd_reg` address low bits are word-alignment constants.
 - descriptor and status ID bits are statically assigned; unused ID bits remain zero.
 - descriptor/status USER fields are tied low.
 - completion length bits `[19:17]` cannot be reached by a legal single-window transfer.
@@ -164,7 +163,7 @@ Nine toggle directives cover:
 - `s_axil_awaddr[1:0]`, `s_axil_araddr[1:0]`, and `aw_hold_addr[1:0]`: word alignment;
 - `s_axil_bresp[0]` and `s_axil_rresp[0]`: OKAY/SLVERR-only local response encoding;
 - `completion_i.completed_len[19:17]` and `completed_len_reg[19:17]`: the 64-KiB legal-transfer limit; and
-- `cmd_payload.src_addr[1]` and `cmd_payload.dst_addr[1]`: the residual uncovered alignment bit. Address bit 0 was covered and was removed from the exclusion attempt.
+- `cmd_payload.src_addr[1]` and `cmd_payload.dst_addr[1]`: bit 1 remains constant in the configured command-validation scenarios. Bit 0 is exercised by misaligned submissions and remains scored.
 
 ### 7.4 `dma_channel_wrap`
 
@@ -197,7 +196,7 @@ Nine directives cover:
 - completion length bits `[19:17]`, beyond the legal single-RAM extent; and
 - completion lane 0 owner/high-tag bits, fixed by static channel ownership.
 
-## 8. What is deliberately not waived
+## 8. Scored verification targets
 
 The following remain real coverage targets:
 

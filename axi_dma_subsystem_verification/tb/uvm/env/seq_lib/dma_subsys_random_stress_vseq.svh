@@ -1,4 +1,4 @@
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 
 class dma_subsys_random_stress_vseq extends dma_subsys_vseq_base;
     `uvm_object_utils(dma_subsys_random_stress_vseq)
@@ -67,9 +67,14 @@ class dma_subsys_random_stress_vseq extends dma_subsys_vseq_base;
             bins idle = {0}; bins ch0 = {1}; bins ch1 = {2}; bins both = {3};
         }
         cp_waiting: coverpoint waiting {
-            bins idle = {0}; bins ch0 = {1}; bins ch1 = {2}; bins both = {3};
+            bins idle = {0}; bins ch0 = {1}; bins ch1 = {2};
+            illegal_bins simultaneous_wait = {3};
         }
-        cx_busy_wait: cross cp_busy, cp_waiting;
+        cx_busy_wait: cross cp_busy, cp_waiting {
+            illegal_bins wait_without_dual_busy =
+                binsof(cp_busy) intersect {0, 1, 2} &&
+                binsof(cp_waiting) intersect {1, 2};
+        }
     endgroup
 
     function new(string name = "dma_subsys_random_stress_vseq");

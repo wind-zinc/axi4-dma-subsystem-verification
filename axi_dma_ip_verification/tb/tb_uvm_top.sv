@@ -166,7 +166,7 @@ module tb_uvm_top;
     assign axil_bus.arready =
         dut_axil_arready && !sva_ctrl_bus.stall_axil_ar;
 
-    axi_dma_subsystem #(
+    axi_dma_ip #(
         .AXIL_DATA_WIDTH(32),
         .AXIL_ADDR_WIDTH(AXIL_ADDR_WIDTH),
         .AXI_DATA_WIDTH(AXI_DATA_WIDTH),

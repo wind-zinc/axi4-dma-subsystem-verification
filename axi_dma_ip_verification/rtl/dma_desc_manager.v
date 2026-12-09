@@ -39,7 +39,7 @@
  */
 
 `resetall
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 `default_nettype none
 
 module dma_desc_manager #(
@@ -239,7 +239,7 @@ wire addresses_aligned = ENABLE_UNALIGNED ||
 /*
  * This streaming DMA copies in the forward direction.  Overlapping ranges
  * with dst > src could overwrite source bytes that have not been read yet,
- * so the subsystem deliberately rejects every overlapping request.  The
+ * so the IP deliberately rejects every overlapping request.  The
  * extended sums also reject transfers that wrap the configured AXI address
  * space.
  */

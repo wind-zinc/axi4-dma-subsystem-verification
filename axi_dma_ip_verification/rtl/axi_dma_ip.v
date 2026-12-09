@@ -1,5 +1,5 @@
 /*
- * Multi-descriptor AXI4 memory-to-memory DMA subsystem.
+ * Multi-descriptor AXI4 memory-to-memory DMA IP.
  *
  * Control path:
  *   AXI-Lite -> dma_desc_manager -> request FIFO -> axi_dma descriptors
@@ -12,10 +12,10 @@
  */
 
 `resetall
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 `default_nettype none
 
-module axi_dma_subsystem #(
+module axi_dma_ip #(
     parameter AXIL_DATA_WIDTH = 32,
     parameter AXIL_ADDR_WIDTH = 8,
     parameter AXIL_STRB_WIDTH = (AXIL_DATA_WIDTH/8),
@@ -350,12 +350,12 @@ axi_dma_inst (
 // VCS coverage off
 initial begin
     if (AXIS_DATA_WIDTH != AXI_DATA_WIDTH) begin
-        $error("axi_dma_subsystem requires AXIS_DATA_WIDTH = AXI_DATA_WIDTH (instance %m)");
+        $error("axi_dma_ip requires AXIS_DATA_WIDTH = AXI_DATA_WIDTH (instance %m)");
         $finish;
     end
 
     if (!AXIS_LAST_ENABLE) begin
-        $error("axi_dma_subsystem requires AXIS_LAST_ENABLE = 1 (instance %m)");
+        $error("axi_dma_ip requires AXIS_LAST_ENABLE = 1 (instance %m)");
         $finish;
     end
 

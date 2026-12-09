@@ -16,7 +16,7 @@
 ../rtl/desc_fifo.v
 ../rtl/axis_fifo.v
 ../rtl/dma_desc_manager.v
-../rtl/axi_dma_subsystem.v
+../rtl/axi_dma_ip.v
 ../tb/sva/axi_dma_sva.sv
 
 ../tb/uvm/interfaces/dma_mem_ctrl_if.sv

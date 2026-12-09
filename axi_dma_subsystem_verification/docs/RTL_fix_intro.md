@@ -1,25 +1,23 @@
-# AXI-Lite DECERR Handshake Fix
+# AXI4-Lite Decode-Error Response Policy
 
-**Affected file:** `rtl/vendor/verilog_axi/axil_crossbar_wr.v`
+The write crossbar in `rtl/vendor/verilog_axi/axil_crossbar_wr.v` handles an unmapped write locally. Its DECERR response follows the matching W-channel handshake and remains ordered with the other responses for that source.
 
-**Regression guards:** `dma_subsys_register_access_policy_test`, `dma_subsys_axil_protocol_timing_test`, and `dma_subsys_axil_condition_closure_test`
+## Write-data and response ordering
 
-## Reason
+- The error-path W-credit count records accepted write data for local decode-error commands.
+- Local DECERR BVALID requires matching write-data credit.
+- Source WREADY and write-routing state depend on a valid write command.
+- While a local DECERR occupies the response head, downstream BREADY remains suppressed.
+- Reset clears write selection, drop state, selection validity, and credit state together.
 
-The crossbar could return `DECERR/BVALID` for an unmapped write before the matching W-channel handshake.
+This policy supports independent AW and W arrival and multiple outstanding writes without issuing a response before its data beat or consuming another target's response. Simulation checks enforce credit bounds and valid error-routing state.
 
-## Changes
+## Verification
 
-- Added an error-only W-credit counter; local `DECERR BVALID` is asserted only after the matching W handshake.
-- Gated source-side `WREADY` and W state updates with a valid write command.
-- Reset `w_select_reg`, `w_drop_reg`, and `w_select_valid_reg` together.
-- Suppressed all downstream `BREADY` signals while a local `DECERR` is at the response head.
-- Added simulation-only checks for credit bounds and invalid error-routing state.
+| Test | Checked behavior |
+|---|---|
+| `dma_subsys_register_access_policy_test` | Legal register policy, invalid offsets, and top-level decode errors |
+| `dma_subsys_axil_protocol_timing_test` | Independent AW/W timing and stable stalled B/R responses |
+| `dma_subsys_axil_condition_closure_test` | Channel/global conditions, no-op writes, strobe masks, and response paths |
 
-## Result
-
-An unmapped write now returns DECERR only after its W beat is accepted. The counter also preserves correctness for multiple outstanding writes.
-
-## Maintenance
-
-This is a project-local correction to imported RTL. A vendor refresh includes this patch and the three regression guards above before the complete subsystem regression.
+All three tests pass in the [32-test results](regression_results.tsv). Their scenarios are specified in the [test catalogue](AXI_DMA_Subsystem_Test_Scenarios.md).

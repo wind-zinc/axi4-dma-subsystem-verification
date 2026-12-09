@@ -1,14 +1,14 @@
-# AXI4 Mem-to-Mem DMA Subsystem Integration and UVM-based Verification
+# AXI4 Mem-to-Mem DMA IP Integration and UVM Verification
 
-![Methodology](https://img.shields.io/badge/Methodology-SystemVerilog%20%2B%20UVM%201.2-orange)
-![Regression](https://img.shields.io/badge/Regression-28%20Tests-informational)
-![URG Score](https://img.shields.io/badge/URG%20Score-96.76%25-brightgreen)
-![Functional Coverage](https://img.shields.io/badge/Functional%20Coverage-100%25-brightgreen)
-![Simulator](https://img.shields.io/badge/Simulator-VCS-blue)
+![Methodology](https://img.shields.io/badge/Methodology-SystemVerilog%20%2B%20UVM%201.2-4C4C4C)
+![Regression](https://img.shields.io/badge/Regression-28%20Tests-4C4C4C)
+![URG Score](https://img.shields.io/badge/URG%20Score-96.76%25-4C4C4C)
+![Functional Coverage](https://img.shields.io/badge/Functional%20Coverage-100%25-4C4C4C)
+![Simulator](https://img.shields.io/badge/Simulator-VCS-4C4C4C)
 
-> A multi-descriptor AXI4 memory-to-memory DMA subsystem with an AXI-Lite control plane and a coverage-driven UVM verification environment.
+> A multi-descriptor AXI4 memory-to-memory DMA IP with an AXI-Lite control plane and a coverage-driven UVM verification environment.
 
-This project integrates a queued descriptor manager with a vendored AXI DMA read/write engine. Software or a verification sequence programs source address, destination address, byte length, and tag through AXI4-Lite. The subsystem then moves data through an internal AXI4-Stream FIFO, records completion status, and raises a level-sensitive interrupt when enabled.
+This project integrates a queued descriptor manager with a vendored AXI DMA read/write engine. Software or a verification sequence programs source address, destination address, byte length, and tag through AXI4-Lite. The IP then moves data through an internal AXI4-Stream FIFO, records completion status, and raises a level-sensitive interrupt when enabled.
 
 The verification platform includes an active AXI-Lite agent, UVM RAL, a controllable AXI memory proxy, a byte-accurate reference model, an end-to-end scoreboard, functional coverage, SVA, and a 28-test VCS regression.
 
@@ -25,15 +25,15 @@ The verification platform includes an active AXI-Lite agent, UVM RAL, a controll
 - Byte-accurate end-to-end data, burst, and completion checking
 - AXI backpressure, error injection, reset recovery, and outstanding-burst scenarios
 - Seven functional covergroups, 30 assertions, and 19 cover properties
-- Final exclusion-aware URG score of 96.76%
+- Merged URG score of 96.76%
 
-# System Architecture
+## System Architecture
 
-<img src="docs/images/dma_subsystem_architecture.svg" width="650px" >
+<img src="docs/images/dma_ip_architecture.svg" width="650px" >
 
-The subsystem exposes one AXI4 master interface. Source and destination addresses refer to regions in the same external memory address space; the testbench connects that interface to a single 64 KiB AXI RAM through a verification-only proxy.
+The IP exposes one AXI4 master interface. Source and destination addresses refer to regions in the same external memory address space; the testbench connects that interface to a single 64 KiB AXI RAM through a verification-only proxy.
 
-## Control Path
+### Control Path
 
 1. Software writes the descriptor staging registers.
 2. A write-one pulse to `SUBMIT` atomically pushes a valid descriptor into the request FIFO.
@@ -42,7 +42,7 @@ The subsystem exposes one AXI4 master interface. Source and destination addresse
 5. The manager waits for both DMA status channels before committing a completion record.
 6. Software reads the completion head and writes `COMP_POP` to remove it.
 
-## Data Path
+### Data Path
 
 ```text
 AXI4 memory read
@@ -53,9 +53,9 @@ AXI4 memory read
     → AXI4 memory write
 ```
 
-The internal AXI4-Stream path is not exposed at the subsystem boundary.
+The AXI4-Stream FIFO connects the read and write engines inside the IP.
 
-## Descriptor Acceptance Policy
+### Descriptor Acceptance Policy
 
 A submission is rejected before it reaches the request FIFO when any of the following is true:
 
@@ -68,7 +68,7 @@ A submission is rejected before it reaches the request FIFO when any of the foll
 
 Rejected-full and rejected-invalid conditions are recorded in separate sticky status bits.
 
-## Tested Configuration
+### Tested Configuration
 
 | Parameter                       | Value            |
 | :------------------------------ | :--------------- |
@@ -85,11 +85,9 @@ Rejected-full and rejected-invalid conditions are recorded in separate sticky st
 | Testbench clock                 | 100 MHz          |
 
 
-These values describe the checked-in testbench configuration, not universal limits of every parameterized build.
-
 ---
 
-# External Interfaces
+## External Interfaces
 
 | Interface    | Direction       | Purpose                                                                     |
 | :----------- | :-------------- | :-------------------------------------------------------------------------- |
@@ -102,7 +100,7 @@ The AXI4 master exposes the standard AW, W, B, AR, and R channels. The AXI4-Lite
 
 ---
 
-# Register Map
+## Register Map
 
 All registers are 32 bits wide.
 
@@ -129,19 +127,19 @@ All registers are 32 bits wide.
 
 ---
 
-# Verification Architecture
+## Verification Architecture
 
 <img src="docs/images/uvm_environment_topology.svg" width="750px" >
 
-The environment deliberately does not contain a full AXI memory UVM agent or a virtual sequencer. AXI memory behavior is provided by the HDL `axi_mem_proxy` and `axi_ram`, controlled through `dma_mem_ctrl_if`.
+The active AXI-Lite agent programs the DUT. The HDL `axi_mem_proxy` and `axi_ram` provide AXI memory behavior, with controls supplied through `dma_mem_ctrl_if`.
 
-## Active AXI-Lite Agent and RAL
+### Active AXI-Lite Agent and RAL
 
 The active AXI-Lite agent contains a sequencer, driver, and monitor. Transactions model read/write operation, address, write data, byte strobes, protection attributes, response timing controls, and returned response data.
 
 The UVM register block maps all 14 control and status registers. A custom adapter translates RAL operations into `axil_item` transactions, while the AXI-Lite monitor feeds a `uvm_reg_predictor`. Register-model coverage is disabled; functional coverage is collected separately.
 
-## Memory Proxy and RAM Model
+### Memory Proxy and RAM Model
 
 The verification-only AXI proxy sits between the DUT and `axi_ram`. It supports:
 
@@ -153,7 +151,7 @@ The verification-only AXI proxy sits between the DUT and `axi_ram`. It supports:
 
 The RAM is initialized with deterministic high-entropy 32-bit words so data movement and toggle activity are repeatable.
 
-## Reference Model and Scoreboard
+### Reference Model and Scoreboard
 
 The reference model is a byte-addressable 64 KiB memory initialized identically to the testbench RAM. At descriptor start, the scoreboard snapshots the expected source bytes, then:
 
@@ -166,15 +164,15 @@ The reference model is a byte-addressable 64 KiB memory initialized identically 
 
 Directed error-response sequences separately validate the encoded read/write error values. Together, these checks create an end-to-end path from descriptor acceptance to memory write completion.
 
-## Representative Transaction
+### Representative Transaction
 
-A representative successful transfer spans descriptor submission, write/read descriptor handshakes, AXI read and write bursts, completion FIFO commit, and IRQ assertion. The companion image guide lists an exact Verdi signal set for capturing this sequence.
+A representative successful transfer spans descriptor submission, write/read descriptor handshakes, AXI read and write bursts, completion FIFO commit, and IRQ assertion. 
 
 <img src="docs/images/dma_descriptor_completion_waveform.png" width="950px" >
 
 ---
 
-# Functional Coverage
+## Functional Coverage
 
 Seven covergroups are implemented, and all seven report 100% in the supplied final URG report.
 
@@ -194,7 +192,7 @@ The implementation contains 43 named coverpoints and 7 crosses across these grou
 
 ---
 
-# Assertions
+## Assertions
 
 | Checker                | Assertions | Cover properties | Scope                                                                                                       |
 | :--------------------- | :--------- | :--------------- | :---------------------------------------------------------------------------------------------------------- |
@@ -207,18 +205,18 @@ The final report records all 30 assertions as successful and all 19 cover proper
 
 ---
 
-# Regression Test Matrix
+## Regression Test Matrix
 
-The checked-in regression script lists 28 concrete tests, and the dated PDF report summarizes the same 28-test baseline. Three reusable sequence bases support 25 concrete scenario sequences; the four error-response tests share one parameterized sequence.
+The regression contains 28 tests. Three reusable sequence bases support 25 scenario sequences; the four error-response tests share one parameterized sequence.
 
-## Basic Data Movement
+### Basic Data Movement
 
 | Test                    | Primary sequence       | Purpose                                                                                   |
 | :---------------------- | :--------------------- | :---------------------------------------------------------------------------------------- |
 | `dma_random_smoke_test` | `dma_random_smoke_seq` | One constrained-random aligned, non-overlapping transfer with count and completion checks |
 | `dma_ral_smoke_test`    | `dma_ral_smoke_seq`    | Basic transfer programmed entirely through the RAL frontdoor                              |
 
-## AXI-Lite and Register Policy
+### AXI-Lite and Register Policy
 
 | Test                             | Primary sequence                | Purpose                                                                 |
 | :------------------------------- | :------------------------------ | :---------------------------------------------------------------------- |
@@ -228,7 +226,7 @@ The checked-in regression script lists 28 concrete tests, and the dated PDF repo
 | `dma_command_noop_test`          | `dma_command_noop_seq`          | Zero-strobe and zero-data command writes do not generate command pulses |
 | `dma_empty_completion_read_test` | `dma_empty_completion_read_seq` | Empty completion-head registers return zero                             |
 
-## Descriptor, Length, and Boundary Policy
+### Descriptor, Length, and Boundary Policy
 
 | Test                            | Primary sequence               | Purpose                                                                                    |
 | :------------------------------ | :----------------------------- | :----------------------------------------------------------------------------------------- |
@@ -240,7 +238,7 @@ The checked-in regression script lists 28 concrete tests, and the dated PDF repo
 | `dma_address_range_reject_test` | `dma_address_range_reject_seq` | Over-width source, destination, and length rejection                                       |
 | `dma_overlap_reject_test`       | `dma_overlap_reject_seq`       | Both overlap directions, identical ranges, wraparound rejection, and adjacent legal ranges |
 
-## IRQ and Queue Behavior
+### IRQ and Queue Behavior
 
 | Test                        | Primary sequence           | Purpose                                                                          |
 | :-------------------------- | :------------------------- | :------------------------------------------------------------------------------- |
@@ -249,7 +247,7 @@ The checked-in regression script lists 28 concrete tests, and the dated PDF repo
 | `dma_pop_empty_test`        | `dma_pop_empty_seq`        | Empty completion pop sticky status and clear behavior                            |
 | `dma_queue_mid_level_test`  | `dma_queue_mid_level_seq`  | Deterministic request FIFO mid-level observation followed by completion drainage |
 
-## AXI Faults and Resilience
+### AXI Faults and Resilience
 
 | Test                        | Primary sequence           | Purpose                                                               |
 | :-------------------------- | :------------------------- | :-------------------------------------------------------------------- |
@@ -261,7 +259,7 @@ The checked-in regression script lists 28 concrete tests, and the dated PDF repo
 | `dma_outstanding_test`      | `dma_outstanding_seq`      | Multiple accepted, incomplete read and write bursts                   |
 | `dma_reset_recovery_test`   | `dma_reset_recovery_seq`   | Reset during an active transfer followed by a clean transfer recovery |
 
-## Coverage-Closure Scenarios
+### Coverage-Closure Scenarios
 
 | Test                           | Primary sequence              | Purpose                                                                                                      |
 | :----------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------------------- |
@@ -269,24 +267,23 @@ The checked-in regression script lists 28 concrete tests, and the dated PDF repo
 | `dma_write_engine_corner_test` | `dma_write_engine_corner_seq` | Partial beats, 4 KiB split, long transfer, and simulation-only white-box write-engine recovery activation    |
 | `dma_sva_activation_test`      | `dma_sva_activation_seq`      | Directed stalls, PROT toggles, reset arcs, and limited white-box descriptor-ready forcing for SVA activation |
 
-The two white-box closure tests are explicitly separated from normal black-box functional scenarios.
 
 ---
 
-# Implementation Boundary
+## RTL and Testbench
 
-Project-specific RTL is kept at the top of `rtl/`: `axi_dma_subsystem.v`, `dma_desc_manager.v`, `desc_fifo.v`, and `axis_fifo.v`. The AXI DMA engines and AXI-Lite register-interface helpers are isolated under `rtl/vendor/verilog_axi/` and retain their source-file notices.
+Project-specific RTL is kept at the top of `rtl/`: `axi_dma_ip.v`, `dma_desc_manager.v`, `desc_fifo.v`, and `axis_fifo.v`. The AXI DMA engines and AXI-Lite register-interface helpers are isolated under `rtl/vendor/verilog_axi/` and retain their source-file notices.
 
-The UVM environment, memory proxy, reference model, scoreboard, coverage, SVA, tests, and simulation scripts are maintained separately under `tb/` and `sim/`. The archive does not record a vendored upstream revision, so no specific upstream commit is claimed here.
+The UVM environment, memory proxy, reference model, scoreboard, coverage, SVA, tests, and simulation scripts are maintained separately under `tb/` and `sim/`.
 
 ---
 
-# Directory Structure
+## Directory Structure
 
 ```text
 .
 ├── rtl/
-│   ├── axi_dma_subsystem.v        Subsystem top level
+│   ├── axi_dma_ip.v        IP top level
 │   ├── dma_desc_manager.v         Registers, queues, validation, and control FSM
 │   ├── desc_fifo.v                Request/completion FIFO primitive
 │   ├── axis_fifo.v                Internal AXI4-Stream data FIFO
@@ -313,35 +310,34 @@ The UVM environment, memory proxy, reference model, scoreboard, coverage, SVA, t
 │   ├── cm_hier_final.cfg          Final code/toggle coverage hierarchy and exclusions
 │   ├── cm_assert_hier.cfg         Assertion hierarchy selection
 │   └── exclusions/final_cond.el   Strict condition exclusion file
-└── docs/                          Maintained specifications and dated report images/PDF
+└── docs/                          Specifications, coverage guides, report images, and PDF
 ```
 
 ---
 
-# Running the Verification
+## Running the Verification
 
-## Requirements
+### Requirements
 
 - Linux or another environment capable of running the supplied Bash scripts
 - Synopsys VCS with UVM 1.2 support
 - Synopsys URG for merged coverage reporting
 - Verdi is optional for KDB debug and manually enabled waveform analysis
 
-## Run One Test
+### Run One Test
 
 ```bash
 cd sim
-chmod +x run.sh run_regression.sh
-TEST=dma_random_smoke_test SEED=1234 ./run.sh
+TEST=dma_random_smoke_test SEED=1234 bash run.sh
 ```
 
 If `TEST` is omitted, `run.sh` defaults to `dma_sva_activation_test`. If `SEED` is omitted, VCS automatic seeding is used.
 
-## Run the 28-Test Regression
+### Run the 28-Test Regression
 
 ```bash
 cd sim
-BASE_SEED=1000 ./run_regression.sh
+BASE_SEED=1000 bash run_regression.sh
 ```
 
 The regression compiles once, assigns incrementing seeds, writes one log per test under `sim/regression_logs/`, merges coverage into a timestamped VDB, and generates a timestamped URG report.
@@ -352,16 +348,16 @@ Optional output overrides:
 BASE_SEED=2000 \
 COV_DIR=regression_custom.vdb \
 REPORT_DIR=urgReport_custom \
-./run_regression.sh
+bash run_regression.sh
 ```
 
 Both scripts load `exclusions/final_cond.el` with `-excl_strict` when the file is present and non-empty.
 
 ---
 
-# Verification Results
+## Verification Results
 
-The supplied dashboard and PDF summarize an URG `V-2023.12-SP2` merge of 28 test contributions; the simulation flow itself uses VCS.
+The 28-test regression passes with Synopsys VCS/URG `V-2023.12-SP2`. All seven functional covergroups reach 100%, all 30 assertions succeed, and all 19 cover properties match.
 
 | Metric                              | Final result |
 | :---------------------------------- | :----------- |
@@ -377,22 +373,21 @@ The supplied dashboard and PDF summarize an URG `V-2023.12-SP2` merge of 28 test
 
 <img src="docs/images/urg_dashboard_final.png" width="750px" >
 
-These are exclusion-aware sign-off values. The scored DUT hierarchy and structural line/toggle exclusions are applied at compile time through `sim/cm_hier_final.cfg`; condition exclusions are applied through `sim/exclusions/final_cond.el` with strict checking. The 96.76% value is the overall URG score, not a test pass rate and not a standalone code-coverage percentage.
+Coverage uses `sim/cm_hier_final.cfg` for structural scope, `sim/cm_assert_hier.cfg` for assertions, and `sim/exclusions/final_cond.el` with strict matching for condition exclusions.
 
 ---
 
-# Scope and Limitations
+## Documentation
 
-- Scatter-gather mode is disabled and not implemented by the selected vendored DMA configuration.
-- Unaligned addresses are disabled in the checked-in configuration; aligned sub-beat lengths remain supported.
-- Overlapping source and destination ranges are rejected instead of providing `memmove` semantics.
-- The manager queues multiple requests but executes one descriptor at a time.
-- The testbench uses one shared AXI address space, not separate source and destination RAMs.
-- AXI memory stimulus is provided by an HDL proxy/RAM, not a full AXI UVM agent or commercial VIP.
-- Optional FSDB code exists under an `FSDB` compile macro, but the supplied scripts do not enable it by default.
+- [RTL specification](docs/rtl_spec.md): interfaces, registers, descriptor flow, completion and IRQ.
+- [Verification plan](docs/ip_verification_plan.md): test objectives and checking strategy.
+- [Test catalogue](docs/case.md): all 28 tests and their sequences.
+- [Functional coverage guide](docs/coverage_point_introduction.md): groups, bins, sampling, and crosses.
+- [RAL mapping](docs/RAL_mapping.md): registers, fields, and prediction.
+- [Verification report](docs/AXI4_DMA_UVM_Functional_Verification_Report.pdf): results, coverage screenshots, and waveforms.
 
 ---
 
-# License
+## License
 
 This project is open‑source and licensed under the MIT License.

@@ -1,8 +1,10 @@
+`timescale 1ns/1ps
+
 /*
  * Directed activation for the seven stability assertions that were vacuous
  * in the normal regression.  AXI-Lite request stalls use a legal testbench
  * gate; only descriptor READY uses a white-box force because the current
- * subsystem has no external control for descriptor backpressure.
+ * IP has no external control for descriptor backpressure.
  */
 class dma_sva_activation_seq extends dma_base_seq;
 
@@ -71,7 +73,7 @@ class dma_sva_activation_seq extends dma_base_seq;
     endtask
 
     /*
-     * Force both the engine register and the subsystem-visible net.  This
+     * Force both the engine register and the IP-visible net.  This
      * prevents a hidden core handshake and makes the same low READY visible
      * to the descriptor manager and the bound assertion.
      */

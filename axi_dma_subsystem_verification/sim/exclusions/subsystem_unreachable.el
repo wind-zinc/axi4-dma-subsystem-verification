@@ -64,8 +64,6 @@ Toggle m_axi_mem_araddr [63:61] "logic m_axi_mem_araddr[63:0]"
 Toggle m_axi_mem_arsize [5] "logic m_axi_mem_arsize[5:0]"
 Toggle m_axi_mem_arlock [1:0] "logic m_axi_mem_arlock[1:0]"
 Toggle cmd_payload[0].src_ch "logic cmd_payload[0].src_ch"
-Toggle cmd_payload[0].src_addr [1:0] "logic cmd_payload[0].src_addr[31:0]"
-Toggle cmd_payload[1].dst_addr [1:0] "logic cmd_payload[1].dst_addr[31:0]"
 Toggle completion[0].completed_len [19:17] "logic completion[0].completed_len[19:0]"
 Toggle completion[0].hw_tag [7] "logic completion[0].hw_tag[7:0]"
 Toggle completion[0].owner_ch "logic completion[0].owner_ch"
@@ -152,8 +150,6 @@ CHECKSUM: "4154399110 1224159250"
 MODULE: dma_desc_manager
 
 Toggle cmd_payload[0].src_ch "logic cmd_payload[0].src_ch"
-Toggle cmd_payload[0].src_addr [1:0] "logic cmd_payload[0].src_addr[31:0]"
-Toggle cmd_payload[1].dst_addr [1:0] "logic cmd_payload[1].dst_addr[31:0]"
 Toggle rd_desc_id [1:0][1:0] "logic [1:0][1:0]rd_desc_id"
 Toggle rd_desc_user [1:0][0] "logic [1:0][0:0]rd_desc_user"
 Toggle wr_status_id [1:0][1] "logic [1:0][1:0]wr_status_id"
@@ -162,8 +158,6 @@ Toggle completion[0].completed_len [19:17] "logic completion[0].completed_len[19
 Toggle completion[0].hw_tag [7] "logic completion[0].hw_tag[7:0]"
 Toggle completion[0].owner_ch "logic completion[0].owner_ch"
 Toggle completion[1].completed_len [19:17] "logic completion[1].completed_len[19:0]"
-Toggle cmd_reg[0].src_addr [1:0] "logic cmd_reg[0].src_addr[31:0]"
-Toggle cmd_reg[1].dst_addr [1:0] "logic cmd_reg[1].dst_addr[31:0]"
 
 CHECKSUM: "3709405175 2309048752"
 MODULE: dma_ctrl_regs

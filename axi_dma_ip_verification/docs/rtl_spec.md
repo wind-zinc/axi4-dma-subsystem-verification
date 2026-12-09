@@ -4,7 +4,7 @@ This specification describes the modules under `rtl/`.
 
 ## 1. Scope
 
-`axi_dma_subsystem` is a single-engine, descriptor-driven AXI4 memory-to-memory DMA integration. Software programs a descriptor through AXI4-Lite. The descriptor manager validates and queues the request, the DMA engine moves the byte stream through an internal AXI4-Stream FIFO, and software receives an in-order completion record and optional level-sensitive interrupt.
+`axi_dma_ip` is a single-engine, descriptor-driven AXI4 memory-to-memory DMA integration. Software programs a descriptor through AXI4-Lite. The descriptor manager validates and queues the request, the DMA engine moves the byte stream through an internal AXI4-Stream FIFO, and software receives an in-order completion record and optional level-sensitive interrupt.
 
 The checked-in testbench configuration uses:
 
@@ -23,7 +23,7 @@ The checked-in testbench configuration uses:
 ## 2. Module Hierarchy
 
 ```text
-axi_dma_subsystem
+axi_dma_ip
 ├── dma_desc_manager
 │   ├── axil_reg_if
 │   │   ├── axil_reg_if_rd
@@ -69,9 +69,9 @@ The manager issues the write descriptor before the read descriptor so the write 
 
 Only one descriptor executes at a time. Later accepted requests remain in the four-entry Request FIFO and complete in submission order.
 
-## 5. `axi_dma_subsystem`
+## 5. `axi_dma_ip`
 
-`axi_dma_subsystem` integrates the control plane, descriptor manager, DMA engine, stream FIFO, and interrupt output. It connects the DMA read-data stream to the DMA write-data stream through `axis_fifo`; the stream is not exposed at the top-level boundary.
+`axi_dma_ip` integrates the control plane, descriptor manager, DMA engine, stream FIFO, and interrupt output. It connects the DMA read-data stream to the DMA write-data stream through `axis_fifo`; the stream is not exposed at the top-level boundary.
 
 The selected integration ties the vendor DMA write-abort input low. Scatter-gather is disabled. Unaligned address shifting is disabled, although aligned transfers with a non-word-multiple length remain legal.
 

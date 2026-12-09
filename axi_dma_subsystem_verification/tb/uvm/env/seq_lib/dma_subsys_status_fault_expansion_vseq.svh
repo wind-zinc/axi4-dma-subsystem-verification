@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 class dma_subsys_status_fault_expansion_vseq extends dma_subsys_vseq_base;
     `uvm_object_utils(dma_subsys_status_fault_expansion_vseq)
 
@@ -123,6 +125,15 @@ class dma_subsys_status_fault_expansion_vseq extends dma_subsys_vseq_base;
 
         p_sequencer.test_ctrl_vif.corrupt_wr_tag_enable = '0;
         p_sequencer.test_ctrl_vif.force_manager_state_enable = '0;
+        p_sequencer.test_ctrl_vif.pulse_reset(20);
+        wait_for_infrastructure();
+        prepare_subsystem();
+        run_dma_case("post_fault_recovery", DMA_CH0, DMA_CH0,
+            RAM0_BASE_ADDR + 32'h0000_5400,
+            RAM0_BASE_ADDR + 32'h0000_6400,
+            64, 8'hF2, 8'h53);
+        `uvm_info("STATUS_RECOVERY",
+            "CH0 completed a checked 64-byte transfer after fault reset", UVM_LOW)
         wait_probe_cycles(5);
     endtask
 endclass

@@ -54,7 +54,7 @@
 
 ```bash
 cd axi_dma_ip_verification/sim
-BASE_SEED=1000 ./run_regression.sh
+BASE_SEED=1000 bash run_regression.sh
 ```
 
 The script compiles once, runs the tests in the maintained array with incrementing seeds, merges coverage, and invokes URG with the strict exclusion file when present.

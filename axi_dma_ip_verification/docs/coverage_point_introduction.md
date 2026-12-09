@@ -142,6 +142,6 @@ Cross: `read_x_write = cp_read × cp_write`.
 
 `dma_outstanding_test` also checks in `check_phase` that the maximum read and write outstanding depths each reach at least two.
 
-## 9. Baseline Result
+## 9. Recorded Result
 
 All seven functional covergroups report 100% in the merged 28-test baseline.

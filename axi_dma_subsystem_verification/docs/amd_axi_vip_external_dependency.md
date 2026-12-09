@@ -1,7 +1,5 @@
 # AMD AXI VIP External Dependency
 
-This document matches the checked-in `sim/run_core_amd_vip.f`, static testbench, and launcher. The generated VIP tree is not part of the repository and must be supplied under the applicable AMD license.
-
 The AMD AXI VIP generated sources are intentionally excluded from this
 repository.  They are proprietary tool output and must be supplied locally by
 an appropriately licensed Vivado 2022.2 installation.
@@ -34,27 +32,26 @@ The five generated instances are fixed by the static test top:
 | `mem0_vip`, `mem1_vip` | AXI4 slaves | 32 / 32 / 6 |
 
 The launcher uses `sim/run_core_amd_vip.f` as the active project file list.
-With no `+UVM_TESTNAME` argument it compiles once, runs the maintained 31-test regression, merges coverage, and invokes URG:
+With no `+UVM_TESTNAME` argument it compiles once, runs the maintained 32-test regression, merges coverage, and invokes URG:
 
 ```bash
-chmod +x sim/run_vcs_core_amd_vip.sh
-sim/run_vcs_core_amd_vip.sh
+bash sim/run_vcs_core_amd_vip.sh
 ```
 
 To run only the infrastructure smoke test, select it explicitly:
 
 ```bash
-sim/run_vcs_core_amd_vip.sh +UVM_TESTNAME=amd_axi_vip_smoke_test
+bash sim/run_vcs_core_amd_vip.sh +UVM_TESTNAME=amd_axi_vip_smoke_test
 ```
 
 The smoke test starts all five VIP agents, reads both AXI-Lite channel windows,
 then performs independent write/readback operations through `ext_m0 -> mem0`
-and `ext_m1 -> mem1`. The no-argument command additionally runs the other 30 maintained tests and generates the merged report.
+and `ext_m1 -> mem1`. The no-argument command additionally runs the other 31 maintained tests and generates the merged report.
 
 To compile and elaborate without starting a simulation, use:
 
 ```bash
-COMPILE_ONLY=1 sim/run_vcs_core_amd_vip.sh
+COMPILE_ONLY=1 bash sim/run_vcs_core_amd_vip.sh
 ```
 
 The generated `simv` is started through the launcher with a UVM test name. The launcher supplies each test name while orchestrating the default regression. Inactive VIP agents can leave interface outputs at `X`, which the AMD protocol checker reports as fatal after reset.

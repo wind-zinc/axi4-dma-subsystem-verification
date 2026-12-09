@@ -25,7 +25,7 @@ THE SOFTWARE.
 // Language: Verilog 2001
 
 `resetall
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 `default_nettype none
 
 /*
@@ -349,7 +349,7 @@ always @* begin
         shift_axis_tvalid = s_axis_write_data_tvalid;
         shift_axis_tlast = AXIS_LAST_ENABLE && s_axis_write_data_tlast;
         shift_axis_input_tready = 1'b1;
-    /* ENABLE_UNALIGNED is fixed to zero by this subsystem.  The alternative
+    /* ENABLE_UNALIGNED is fixed to zero by this IP.  The alternative
      * realignment datapath belongs to a different parameter configuration. */
     // VCS coverage off
     end else if (!AXIS_LAST_ENABLE) begin

@@ -2,9 +2,9 @@
 
 ## 1. Regression structure
 
-The no-argument launcher maintains 31 concrete tests. It compiles once, runs every test with a unique UVM test name and coverage identity, merges the results into one VDB, and generates one URG report.
+The no-argument launcher maintains 32 concrete tests. It compiles once, runs every test with a unique UVM test name and coverage identity, merges the results into one VDB, and generates one URG report.
 
-This catalogue describes the 31 tests in the `regression_tests` array of `sim/run_vcs_core_amd_vip.sh`.
+This catalogue describes the 32 tests in the `regression_tests` array of `sim/run_vcs_core_amd_vip.sh`.
 
 Every subsystem functional test derives from `dma_subsys_base_test`, starts a dedicated virtual sequence on `dma_subsys_virtual_sequencer`, and relies on the common environment for VIP startup, monitoring, RAL prediction, reference memory, scoreboard comparison, coverage, and watchdog behavior.
 
@@ -196,7 +196,7 @@ The full-AXI portion intentionally avoids unmapped writes. The imported full AXI
 
 **Scenario:** Exercises mapped RW, RO, and WO registers; full, partial, and zero WSTRB; invalid offsets inside a decoded 4-KiB block; and addresses outside every block.
 
-**Checks:** RW data changes, RO protection, WO semantics, byte-mask effects, OKAY for legal accesses, SLVERR for invalid local offsets, and DECERR for top-level decode misses. This test originally exposed the AXI-Lite crossbar W-before-B timing defect and remains the regression guard for its RTL fix.
+**Checks:** RW data changes, RO protection, WO semantics, byte-mask effects, OKAY for legal accesses, SLVERR for invalid local offsets, and DECERR for top-level decode misses. Unmapped writes check that DECERR follows the matching W-channel handshake.
 
 ### 5.2 `dma_subsys_axil_protocol_timing_test`
 
@@ -261,11 +261,11 @@ Restricted test-control hooks are used only for the corrupted fields or impossib
 
 ### 6.4 `dma_subsys_status_fault_expansion_test`
 
-**Purpose:** Add fault permutations not covered by the first status-injection test.
+**Purpose:** Check write-status tag validation, CH0 illegal-state fault reporting, and post-fault reuse.
 
-**Scenario:** Corrupts the write-status tag for a CH1 flow and separately places the CH0 manager into its illegal-state recovery path while leaving surrounding command/tag context naturally timed.
+**Scenario:** Runs a CH0-owned transfer through the CH1 write engine and corrupts its write-status tag. Separately forces the CH0 manager state encoding to `4'hF` while keeping its command/tag context naturally timed. After checking the error outcomes and clearing all overrides, it applies reset and completes a checked 64-byte CH0-to-CH0 transfer.
 
-**Checks:** Write-side tag-mismatch detection, CH0 manager/internal fault source, fault status and IRQ, recovery, and cleanup of every override.
+**Checks:** `DMA_ERR_TAG_MISMATCH`, `DMA_ERR_INTERNAL`, manager fault reporting, error status and IRQ, override cleanup, reset recovery, and successful post-fault data movement. The sequence reports `STATUS_RECOVERY` after the final transfer passes.
 
 ### 6.5 `dma_subsys_abort_timing_test`
 
@@ -333,7 +333,7 @@ The test-control interface holds READY low only to keep the manager in a legal b
 
 **Checks:** Command acceptance and error completion for every command, counter values, tag-sequence progression, and falling transitions after reset.
 
-Because zero-length validation ends before descriptor issue, this test does not by itself toggle descriptor/status tag buses; that gap is handled by the legal tag rollover test.
+Zero-length commands exercise admission, error-completion, and counter state. The legal tag rollover test exercises descriptor/status tag propagation on successful memory traffic.
 
 ### 8.2 `dma_subsys_legal_tag_rollover_test`
 
@@ -343,7 +343,26 @@ Because zero-length validation ends before descriptor issue, this test does not 
 
 **Checks:** Successful data movement and completion correlation for all 130 transfers, accepted-command index 64 raising tag bit 6, descriptor/status tag propagation, both owner lanes, and clean reset.
 
-## 9. Coverage-to-test map
+## 9. Multi-master random stress
+
+### 9.1 `dma_subsys_random_stress_test`
+
+**Purpose:** Check data, completion, route, and IRQ/status consistency while both DMA channels and both external masters operate concurrently.
+
+**Scenario:** With the default configuration, each channel executes 200 randomized commands, one warm-up command, and 24 response-pair commands: 225 per channel, 450 in total. Legal routes and RAM paths mix with zero-length and misaligned descriptors, 1-byte through 4096-byte lengths, source/destination 4-KiB splits, and all nine read/write OKAY/SLVERR/DECERR response combinations. Concurrent workers generate EXT0/EXT1 memory traffic, update memory response delays/backpressure, and exercise IRQ masks and clear operations.
+
+**Checks:** The sequence verifies command/completion/error counters, expected last errors, destination bytes and guard regions, final route release, idle state, and IRQ cleanup. The common scoreboard reconciles intents, memory traffic, and completions; the independent IRQ model checks cycle-level state. Activity thresholds require simultaneous busy channels, route waiting, external traffic during DMA activity, and source/destination page splitting.
+
+**Coverage:** `descriptor_cg` contains 10 coverpoints and 4 crosses; `activity_cg` contains 2 coverpoints and 1 cross. The latter scores six legal busy/wait combinations and declares the explicitly listed unreachable combinations illegal for unforced stress traffic. Both groups reach 100% in the merged report. See the [functional coverage guide](functional_coverage.md).
+
+```bash
+bash sim/run_vcs_core_amd_vip.sh +UVM_TESTNAME=dma_subsys_random_stress_test +ntb_random_seed=17
+COVERAGE=1 bash sim/run_random_stress.sh
+```
+
+Run from the subsystem project directory. The multi-seed launcher defaults to `17 81 2026 4096 65537`, compiles once, and records per-seed logs and `results.tsv`. `COVERAGE=1` collects the seed runs in a cumulative VDB and generates URG output.
+
+## 10. Coverage-to-test map
 
 | Coverage objective | Principal tests |
 |---|---|
@@ -362,10 +381,22 @@ Because zero-length validation ends before descriptor issue, this test does not 
 | Reset and FSM arcs | reset recovery, FSM reset arc |
 | Counter/tag toggles | tag counter rollover, legal tag rollover |
 | Broad structural bus toggles | toggle value sweep, AXI attribute toggle, bus toggle closure |
+| Descriptor combinations and concurrent activity | random stress |
+| Independent IRQ state model | Every test derived from `dma_subsys_base_test`, including random stress |
 
-Together these tests close all 11 functional covergroups and all reachable reviewed FSM/branch goals in the documented baseline.
+Together these 32 tests reach 100% across all 13 functional covergroups and the reported FSM/branch metrics. The [results table](regression_results.tsv) lists every test verdict.
 
-## 10. Adding another scenario
+## 11. Standalone IRQ model checks
+
+`sim/run_irq_model_checks.sh` verifies the IRQ controller and its independent model without the full UVM/VIP environment. Three default seeds (`17 81 2026`) exercise directed and randomized controller traffic. Five mutation cases check that the model detects dropped done state, dropped enable state, corrupted fault code, incorrect read data, and incorrect write response.
+
+A mutation passes when it triggers `IRQ_MODEL_MISMATCH` with the expected mismatch bit. The full subsystem regression also uses this model through `dma_subsys_irq_state_checker`; the standalone flow is a separate model-validation run.
+
+```bash
+bash sim/run_irq_model_checks.sh
+```
+
+## 12. Adding another scenario
 
 When adding a test, keep the scenario focused and observable:
 

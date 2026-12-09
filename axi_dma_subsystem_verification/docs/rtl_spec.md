@@ -7,7 +7,7 @@ The AXI4 DMA subsystem moves byte ranges between two memory windows through two 
 The subsystem contains:
 
 - two DMA channels, DMA0 and DMA1;
-- two external AXI masters, EXT0 and EXT1;
+- two external AXI master inputs, EXT0 and EXT1;
 - one 4-to-2 AXI crossbar;
 - one 1-to-3 AXI-Lite crossbar;
 - one 2-to-2 AXI-Stream switch;
@@ -41,37 +41,9 @@ The subsystem contains:
 
 ### 2.3 Architecture
 
-```mermaid
-flowchart LR
-    CPU["AXI-Lite control"] --> LX["1-to-3 AXI-Lite crossbar"]
-    LX --> C0["CH0 control registers"]
-    LX --> C1["CH1 control registers"]
-    LX --> GS["Global IRQ/status registers"]
+![Dual-channel subsystem architecture](images/subsystem_architecture.svg)
 
-    C0 --> DM["Descriptor manager"]
-    C1 --> DM
-    DM <--> RC["Route controller"]
-    DM --> D0["DMA0 wrapper"]
-    DM --> D1["DMA1 wrapper"]
-
-    D0 --> SW["2-to-2 AXI-Stream switch"]
-    D1 --> SW
-    SW --> D0
-    SW --> D1
-
-    D0 --> AX["4-to-2 AXI crossbar"]
-    D1 --> AX
-    E0["EXT0"] --> AX
-    E1["EXT1"] --> AX
-    AX --> M0["RAM0 / memory port 0"]
-    AX --> M1["RAM1 / memory port 1"]
-
-    DM --> GS
-    RC --> GS
-    D0 --> GS
-    D1 --> GS
-    GS --> IRQ["irq_ch[1:0] and irq"]
-```
+The diagram shows the core in the AMD VIP testbench. CPU, EXT0, EXT1, MEM0, and MEM1 are external agents. The RAM-backed wrappers connect synthesizable AXI RAMs to the same two memory-side ports.
 
 ## 3. Configuration
 
@@ -419,4 +391,4 @@ The subsystem uses the following Alex Forencich RTL families under `rtl/vendor/`
 - AXI-Stream FIFO, register, and switch; and
 - common arbitration and priority-encoding blocks.
 
-The local `axil_crossbar_wr.v` includes the subsystem's DECERR timing correction. An unmapped write response is held until the associated W-channel handshake has completed, and the local DECERR response path is isolated from downstream B responses. The behavior is described in [RTL_fix_intro.md](RTL_fix_intro.md).
+For unmapped writes, `axil_crossbar_wr.v` holds the local DECERR response until the associated W-channel handshake completes and isolates it from downstream B responses. The [AXI4-Lite decode-response policy](RTL_fix_intro.md) defines the credit and response-ordering behavior.

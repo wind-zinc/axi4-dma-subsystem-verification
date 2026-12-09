@@ -22,7 +22,7 @@
  <g class="layer">
   <title>Layer 1</title>
   <rect fill="#fff" height="1000" id="svg_2" transform="matrix(1 0 0 1 0 7.60456)" width="1600"/>
-  <text class="title" id="svg_3" text-anchor="middle" x="800" y="48">AXI4 Mem-to-Mem DMA Subsystem Architecture</text>
+  <text class="title" id="svg_3" text-anchor="middle" x="800" y="48">AXI4 Mem-to-Mem DMA IP Architecture</text>
   <rect class="node" height="70" id="svg_4" width="440" x="580" y="70"/>
   <text class="node-title" id="svg_5" text-anchor="middle" x="800" y="101">AXI4-Lite Control Interface</text>
   <text class="body" id="svg_5b" text-anchor="middle" x="800" y="127">(DUT Slave Port)</text>

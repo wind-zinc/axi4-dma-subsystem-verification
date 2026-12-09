@@ -15,6 +15,7 @@ urg_only="${URG_ONLY:-0}"
 # coverage metric here as well.  Without "group", URG creates an empty Groups
 # page even though the UVM covergroups sampled correctly in simulation.
 urg_metrics="${URG_METRICS:-${coverage_metrics}+group}"
+urg_flex_merge="${URG_FLEX_MERGE:-union}"
 cm_hier_file="${CM_HIER_FILE:-${project_root}/sim/cm_hier.cfg}"
 compile_only="${COMPILE_ONLY:-0}"
 reuse_compiled_simv="${REUSE_COMPILED_SIMV:-0}"
@@ -80,6 +81,14 @@ if [[ -z "${urg_metrics}" ]]; then
   echo "ERROR: URG_METRICS must not be empty." >&2
   exit 2
 fi
+
+case "${urg_flex_merge}" in
+  union|none) ;;
+  *)
+    echo "ERROR: URG_FLEX_MERGE must be union or none, got '${urg_flex_merge}'." >&2
+    exit 2
+    ;;
+esac
 
 # Keep this list synchronized with every concrete test added to
 # tb/uvm/tests and sim/run_core_amd_vip.f.  dma_subsys_base_test is a base
@@ -272,21 +281,27 @@ run_urg_report() {
   local selected_report_dir="$2"
   local selected_log="$3"
   local status
+  local -a report_args=(-dir "${cov_dir}" -metric "${selected_metrics}")
+
+  if [[ "+${selected_metrics}+" == *"+group+"* && "${urg_flex_merge}" == "union" ]]; then
+    report_args+=(-flex_merge union)
+  fi
+  if [[ -n "${coverage_el}" ]]; then
+    report_args+=(-elfile "${coverage_el}" -excl_strict)
+  fi
+  report_args+=(-report "${selected_report_dir}")
 
   mkdir -p "$(dirname "${selected_report_dir}")"
   mkdir -p "$(dirname "${selected_log}")"
 
   set +e
-  if [[ -n "${coverage_el}" ]]; then
-    "${urg_bin}" -dir "${cov_dir}" -metric "${selected_metrics}" \
-      -elfile "${coverage_el}" -excl_strict \
-      -report "${selected_report_dir}" 2>&1 | tee "${selected_log}"
-  else
-    "${urg_bin}" -dir "${cov_dir}" -metric "${selected_metrics}" \
-      -report "${selected_report_dir}" 2>&1 | tee "${selected_log}"
-  fi
+  "${urg_bin}" "${report_args[@]}" 2>&1 | tee "${selected_log}"
   status="${PIPESTATUS[0]}"
   set -e
+  if (( status == 0 )) && grep -Fq 'Warning-[UCAPI-DCGDF]' "${selected_log}"; then
+    echo "ERROR: URG reported duplicate covergroup definitions; see ${selected_log}" >&2
+    return 9
+  fi
   return "${status}"
 }
 
@@ -520,8 +535,10 @@ if (( sim_status != 0 )); then
   exit "${sim_status}"
 fi
 
-if grep -Eiq '^[[:space:]]*(error|fatal)(:|-\[)' "${sim_log}"; then
-  echo "ERROR: simulator or assertion errors were reported; see ${sim_log}" >&2
+if grep -Eiq \
+  '^[[:space:]]*(error|fatal)(:|-\[)|:[[:space:]]*started at[[:space:]]+[^[:space:]]+[[:space:]]+failed at[[:space:]]+|^[[:space:]]*AXI4_ERR[[:alnum:]_]*:' \
+  "${sim_log}"; then
+  echo "ERROR: simulator, assertion, or VIP protocol errors were reported; see ${sim_log}" >&2
   exit 7
 fi
 
