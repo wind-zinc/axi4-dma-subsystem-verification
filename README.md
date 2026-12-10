@@ -53,7 +53,7 @@ The IP regression passes **28/28 tests**, and the subsystem regression passes **
     ├── tb/                          AMD-VIP UVM environment, SVA, tests
     ├── sim/                         VCS/URG 32-test launcher, multi-seed stress flow
     └── docs/
-        ├── image/                   Coverage screenshots and architecture
+        ├── images/                   Coverage screenshots and architecture
         │   ├── Coverage_report.png
         │   ├── functional_groups.png
         │   └── subsystem_architecture.svg
@@ -178,7 +178,7 @@ See [`axi_dma_subsystem_verification/README.md`](axi_dma_subsystem_verification/
 
 ### 4.1 RTL architecture and address maps
 
-![Dual-channel subsystem architecture](axi_dma_subsystem_verification/docs/image/subsystem_architecture.svg)
+![Dual-channel subsystem architecture](axi_dma_subsystem_verification/docs/images/subsystem_architecture.svg)
 
 | Item | Configuration |
 |---|---:|
@@ -347,14 +347,14 @@ The subsystem aggregate assertion result includes the VIP and UVM packages. All 
 - [IP functional-covergroup dashboard](axi_dma_ip_verification/docs/images/urg_functional_groups_final.png)
 - [IP descriptor/completion waveform](axi_dma_ip_verification/docs/images/dma_descriptor_completion_waveform.png)
 - [IP AXI backpressure waveform](axi_dma_ip_verification/docs/images/dma_axi_backpressure_test.png)
-- [Subsystem coverage dashboard](axi_dma_subsystem_verification/docs/image/Coverage_report.png)
-- [Subsystem functional covergroups](axi_dma_subsystem_verification/docs/image/functional_groups.png)
+- [Subsystem coverage dashboard](axi_dma_subsystem_verification/docs/images/Coverage_report.png)
+- [Subsystem functional covergroups](axi_dma_subsystem_verification/docs/images/functional_groups.png)
 - [Subsystem 32-test results](axi_dma_subsystem_verification/docs/regression_results.tsv)
 - [Subsystem functional-verification report](axi_dma_subsystem_verification/docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md)
 
 <p>
   <img src="axi_dma_ip_verification/docs/images/urg_dashboard_final.png" alt="IP URG dashboard" width="49%">
-  <img src="axi_dma_subsystem_verification/docs/image/Coverage_report.png" alt="Subsystem URG dashboard" width="49%">
+  <img src="axi_dma_subsystem_verification/docs/images/Coverage_report.png" alt="Subsystem URG dashboard" width="49%">
 </p>
 
 ## 8. Requirements
@@ -394,7 +394,7 @@ Source lists are defined in `axi_dma_ip_verification/sim/run_uvm.f` and `axi_dma
 - [Coverage-waiver rationale](axi_dma_subsystem_verification/docs/AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md) — exclusion inventory and reachability rationale.
 - [AMD AXI VIP dependency](axi_dma_subsystem_verification/docs/amd_axi_vip_external_dependency.md) — external generated-source layout and modes; the current launcher uses 32 maintained tests.
 - [AXI4-Lite decode response](axi_dma_subsystem_verification/docs/RTL_fix_intro.md) — write-data credit and DECERR response ordering.
-- [Coverage dashboard](axi_dma_subsystem_verification/docs/image/Coverage_report.png) — 32-test merged coverage report.
+- [Coverage dashboard](axi_dma_subsystem_verification/docs/images/Coverage_report.png) — 32-test merged coverage report.
 - [Final functional-verification report](axi_dma_subsystem_verification/docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md) — regression, coverage, scoreboard, and assertion results.
 
 ## 10. Adding or updating tests

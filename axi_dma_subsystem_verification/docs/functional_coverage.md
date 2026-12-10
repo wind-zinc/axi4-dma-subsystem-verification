@@ -23,7 +23,7 @@ All 13 functional covergroups reach **100%** in the merged 32-test report. The m
 
 Environment groups are defined in [`dma_subsys_coverage.svh`](../tb/uvm/env/dma_subsys_coverage.svh). The two stress groups are defined in [`dma_subsys_random_stress_vseq.svh`](../tb/uvm/env/seq_lib/dma_subsys_random_stress_vseq.svh).
 
-![Merged functional covergroups](image/functional_groups.png)
+![Merged functional covergroups](images/functional_groups.png)
 
 ## Environment sampling
 

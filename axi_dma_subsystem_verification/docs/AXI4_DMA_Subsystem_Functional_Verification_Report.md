@@ -49,7 +49,7 @@ The dashboard reports the merged test contributions with the checked-in hierarch
 
 URG reports 96.04% overall and 96.06% for `tb_axi_dma_core_amd_vip`. Aggregate assertion coverage includes instrumented VIP and UVM package properties.
 
-![Merged URG dashboard](image/Coverage_report.png)
+![Merged URG dashboard](images/Coverage_report.png)
 
 ### Functional model
 
@@ -71,7 +71,7 @@ The model contains 13 covergroups, 77 coverpoints, and 13 crosses. All 13 groups
 | Stress `descriptor_cg` | Channel route, RAM path, length, validation and read/write responses | 100% |
 | Stress `activity_cg` | Busy channels and destination-route wait | 100% |
 
-![Functional covergroup report](image/functional_groups.png)
+![Functional covergroup report](images/functional_groups.png)
 
 The [functional coverage guide](functional_coverage.md) records sampling, group sizes, and the stress activity model's six legal busy/wait combinations. URG uses `-flex_merge union` for functional and assertion coverage and its default merge for structural coverage.
 

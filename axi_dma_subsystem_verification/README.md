@@ -25,13 +25,13 @@ See the [functional verification report](docs/AXI4_DMA_Subsystem_Functional_Veri
 
 All tests report `UVM_ERROR=0` and `UVM_FATAL=0`, with no project SVA or AMD VIP protocol errors. The aggregate assertion value includes VIP/UVM packages; the merged assertion report records zero failures.
 
-![Subsystem coverage dashboard](docs/image/Coverage_report.png)
+![Subsystem coverage dashboard](docs/images/Coverage_report.png)
 
 The [32-test results table](docs/regression_results.tsv) lists each test and its simulation counts.
 
 ## RTL Architecture
 
-![Dual-channel subsystem architecture](docs/image/subsystem_architecture.svg)
+![Dual-channel subsystem architecture](docs/images/subsystem_architecture.svg)
 
 The testbench instantiates `axi_dma_subsystem_core`. EXT0 and EXT1 are external AXI masters; MEM0 and MEM1 VIPs provide the two 64-KiB memory targets. The route controller manages destination ownership, and stream `TDEST` selects the write engine through the 2-to-2 switch.
 
@@ -61,7 +61,7 @@ axi_dma_subsystem_verification/
 |   |-- cm_hier.cfg              Coverage hierarchy configuration
 |   `-- exclusions/              Reviewed structural exclusions
 `-- docs/
-    |-- image/                   Coverage screenshots and architecture
+    |-- images/                   Coverage screenshots and architecture
     |   |-- Coverage_report.png
     |   |-- functional_groups.png
     |   `-- subsystem_architecture.svg
@@ -181,9 +181,9 @@ The regression covers environment startup, RAL access, bidirectional transfers, 
 - [Functional coverage guide](docs/functional_coverage.md) — group inventory, sampling, and the six legal busy/wait combinations.
 - [Functional verification report](docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md)
 - [Coverage waiver rationale](docs/AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md)
-- [Coverage dashboard](docs/image/Coverage_report.png)
+- [Coverage dashboard](docs/images/Coverage_report.png)
 
-![All 13 functional covergroups](docs/image/functional_groups.png)
+![All 13 functional covergroups](docs/images/functional_groups.png)
 
 ## Adding a Test
 
