@@ -1,11 +1,9 @@
 # AXI4 DMA Subsystem Verification
 
-![SystemVerilog](https://img.shields.io/badge/RTL-SystemVerilog-4C4C4C)
-![UVM](https://img.shields.io/badge/Methodology-UVM%201.2-4C4C4C)
-![Simulator](https://img.shields.io/badge/Simulator-VCS%20V--2023.12--SP2-4C4C4C)
-![IP regression](https://img.shields.io/badge/IP%20regression-28%20tests-4C4C4C)
-![Subsystem regression](https://img.shields.io/badge/Subsystem%20regression-32%20tests-4C4C4C)
-![License](https://img.shields.io/badge/License-MIT-4C4C4C)
+![SystemVerilog](https://img.shields.io/badge/RTL-SystemVerilog-1)
+![UVM](https://img.shields.io/badge/Methodology-UVM%201.2-1)
+![Simulator](https://img.shields.io/badge/Simulator-VCS%20V--2023.12--SP2-1)
+![License](https://img.shields.io/badge/License-MIT-1)
 
 This repository contains two SystemVerilog/UVM verification projects for an AXI4 memory-to-memory DMA design:
 
@@ -54,7 +52,19 @@ The IP regression passes **28/28 tests**, and the subsystem regression passes **
     ├── rtl/                         Two-channel subsystem and vendored interconnect RTL
     ├── tb/                          AMD-VIP UVM environment, SVA, tests
     ├── sim/                         VCS/URG 32-test launcher, multi-seed stress flow
-    └── docs/                        Scenarios, VIP dependency, waiver rationale, results
+    └── docs/
+        ├── image/                   Coverage screenshots and architecture
+        │   ├── Coverage_report.png
+        │   ├── functional_groups.png
+        │   └── subsystem_architecture.svg
+        ├── rtl_spec.md
+        ├── AXI_DMA_Subsystem_Test_Scenarios.md
+        ├── functional_coverage.md
+        ├── AXI4_DMA_Subsystem_Functional_Verification_Report.md
+        ├── regression_results.tsv
+        ├── AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md
+        ├── amd_axi_vip_external_dependency.md
+        └── RTL_fix_intro.md
 ```
 
 ## 3. Single-DMA IP verification
@@ -63,7 +73,7 @@ The detailed project guide is [`axi_dma_ip_verification/README.md`](axi_dma_ip_v
 
 ### 3.1 RTL behavior and tested configuration
 
-Software stages a descriptor through AXI4-Lite, writes `SUBMIT`, and receives a completion through a four-entry completion FIFO. The manager validates the descriptor before admission, dispatches the destination write descriptor before the source read descriptor, waits for both DMA status channels, and commits one in-order completion. Up to four requests can be queued, but only one descriptor executes at a time.
+Software stages a descriptor through AXI4-Lite and writes `SUBMIT`. The manager validates the request, issues the write descriptor before the read descriptor, and queues a completion after both engines return status. The request and completion FIFOs each hold four entries. The manager executes one descriptor at a time in submission order.
 
 ```text
 AXI4 memory read
@@ -117,7 +127,7 @@ All registers are 32 bits wide.
 
 ### 3.3 IP UVM environment and checking
 
-The IP testbench uses a custom active AXI4-Lite agent and UVM RAL frontdoor path. Its monitor drives a `uvm_reg_predictor`, so the register mirror follows observed bus activity. A verification-only `axi_mem_proxy` and `axi_ram` provide deterministic memory, independent AW/W/B/AR/R stalls, address-matched `SLVERR`/`DECERR` injection, multiple outstanding bursts, and fault-hit accounting.
+The IP testbench uses a custom active AXI4-Lite agent and UVM RAL frontdoor path. Its monitor drives a `uvm_reg_predictor`, so the register mirror follows observed bus activity. `axi_ram` supplies deterministic memory. `axi_mem_proxy` controls AW/W/B/AR/R stalls, address-matched `SLVERR`/`DECERR` injection, and outstanding bursts, and counts injection hits.
 
 The independent reference model is initialized identically to the 64-KiB RAM. For each accepted descriptor, the scoreboard snapshots the source bytes and checks:
 
@@ -168,7 +178,7 @@ See [`axi_dma_subsystem_verification/README.md`](axi_dma_subsystem_verification/
 
 ### 4.1 RTL architecture and address maps
 
-![Dual-channel subsystem architecture](axi_dma_subsystem_verification/docs/images/subsystem_architecture.svg)
+![Dual-channel subsystem architecture](axi_dma_subsystem_verification/docs/image/subsystem_architecture.svg)
 
 | Item | Configuration |
 |---|---:|
@@ -234,9 +244,9 @@ The launcher loads the generated VIP bundle through `AXI_VIP_HOME`, which defaul
 
 The project-owned UVM environment contains the VIP manager, deterministic memory-behavior controller, AXI4-Lite sequencer/driver, virtual sequencer, command/route/IRQ monitors, VIP transaction adapter, RAL adapter and passive predictor, sparse reference model, scoreboard, functional coverage, and watchdog.
 
-The scoreboard correlates three independent sources: sequence intent, observed VIP/internal activity, and expected reference-memory state. It checks accepted command fields and tags, widened crossbar-ID ownership, route acquisition/release, transferred bytes, completion order and result, abort classification, register-visible state, and IRQ. Its `check_phase` also verifies that no intent, active flow, route ownership, or comparison remains unfinished.
+The scoreboard matches sequence intent and monitored traffic against the reference memory. It checks accepted command fields and tags, widened crossbar-ID ownership, route acquisition/release, transferred bytes, completion order and result, abort classification, register-visible state, and IRQ. Its `check_phase` also verifies that no intent, active flow, route ownership, or comparison remains unfinished.
 
-An independent cycle-based IRQ/status model predicts global pending/enables, completion/error counters, last-error and fault capture, IRQ outputs, and global AXI-Lite responses. Register checks also validate access permissions, response codes, error read data, and VERSION values; fault checks validate event source and code contracts.
+An independent cycle-based IRQ/status model predicts global pending/enables, completion/error counters, last-error and fault capture, IRQ outputs, and global AXI-Lite responses. Register checks cover access permissions, responses, read data on errors, and `VERSION` values. Fault checks verify each event’s source and code.
 
 The functional model contains 13 covergroups, 77 coverpoints, and 13 crosses. The 11 environment covergroups are `command_cg`, `intent_cg`, `register_cg`, `memory_cg`, `memory_protocol_cg`, `route_cg`, `completion_cg`, `completion_order_cg`, `irq_cg`, `fault_cg`, and `reset_cg`. The random stress sequence adds `descriptor_cg` and `activity_cg`. All 13 groups reach 100%. Project SVA checks reset clearing, channel stability under stall, known payloads, legal sizes/bursts, FIXED/WRAP constraints, and the AXI 4-KiB rule. AMD VIP checks the AXI protocol.
 
@@ -307,7 +317,7 @@ The IP flow collects line, condition, toggle, FSM, branch, assertion, and functi
 
 ### 6.2 Subsystem-level coverage
 
-The subsystem collects `line+cond+tgl+fsm+branch+assert`, and URG additionally renders `group`. `sim/cm_hier.cfg` limits structural closure to `tb_axi_dma_core_amd_vip.dut` and excludes imported vendor implementation modules from line/condition/toggle/FSM/branch scoring. Project assertions remain visible.
+The subsystem collects `line+cond+tgl+fsm+branch+assert`, and URG additionally renders `group`. `sim/cm_hier.cfg` sets structural coverage scope to `tb_axi_dma_core_amd_vip.dut`, with vendor implementation modules excluded from line, condition, toggle, FSM, and branch metrics. The report includes project assertions.
 
 `sim/exclusions/subsystem_unreachable.el` contains 6 line-block directives, 22 condition directives, 164 toggle directives, 2 FSM-transition directives, and 2 branch directives. The companion rationale documents the reachability analysis, and `-excl_strict` validates the exclusion checksums against the elaborated design.
 
@@ -337,14 +347,14 @@ The subsystem aggregate assertion result includes the VIP and UVM packages. All 
 - [IP functional-covergroup dashboard](axi_dma_ip_verification/docs/images/urg_functional_groups_final.png)
 - [IP descriptor/completion waveform](axi_dma_ip_verification/docs/images/dma_descriptor_completion_waveform.png)
 - [IP AXI backpressure waveform](axi_dma_ip_verification/docs/images/dma_axi_backpressure_test.png)
-- [Subsystem coverage dashboard](axi_dma_subsystem_verification/docs/Coverage_report.png)
-- [Subsystem functional covergroups](axi_dma_subsystem_verification/docs/functional_groups.png)
+- [Subsystem coverage dashboard](axi_dma_subsystem_verification/docs/image/Coverage_report.png)
+- [Subsystem functional covergroups](axi_dma_subsystem_verification/docs/image/functional_groups.png)
 - [Subsystem 32-test results](axi_dma_subsystem_verification/docs/regression_results.tsv)
 - [Subsystem functional-verification report](axi_dma_subsystem_verification/docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md)
 
 <p>
   <img src="axi_dma_ip_verification/docs/images/urg_dashboard_final.png" alt="IP URG dashboard" width="49%">
-  <img src="axi_dma_subsystem_verification/docs/Coverage_report.png" alt="Subsystem URG dashboard" width="49%">
+  <img src="axi_dma_subsystem_verification/docs/image/Coverage_report.png" alt="Subsystem URG dashboard" width="49%">
 </p>
 
 ## 8. Requirements
@@ -373,7 +383,7 @@ Source lists are defined in `axi_dma_ip_verification/sim/run_uvm.f` and `axi_dma
 - [Test-case catalogue](axi_dma_ip_verification/docs/case.md) — detailed description of the maintained IP scenarios.
 - [Coverage-point guide](axi_dma_ip_verification/docs/coverage_point_introduction.md) — the implemented 7-covergroup, 43-coverpoint, 7-cross model.
 - [RAL mapping](axi_dma_ip_verification/docs/RAL_mapping.md) — register-to-RAL correspondence.
-- [Final functional-verification report](axi_dma_ip_verification/docs/AXI4_DMA_UVM_Functional_Verification_Report.pdf) — four-page IP results and closure summary.
+- [Final functional-verification report](axi_dma_ip_verification/docs/AXI4_DMA_UVM_Functional_Verification_Report.pdf) — IP results, coverage screenshots, and waveforms.
 
 ### Dual-channel subsystem project
 
@@ -384,7 +394,7 @@ Source lists are defined in `axi_dma_ip_verification/sim/run_uvm.f` and `axi_dma
 - [Coverage-waiver rationale](axi_dma_subsystem_verification/docs/AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md) — exclusion inventory and reachability rationale.
 - [AMD AXI VIP dependency](axi_dma_subsystem_verification/docs/amd_axi_vip_external_dependency.md) — external generated-source layout and modes; the current launcher uses 32 maintained tests.
 - [AXI4-Lite decode response](axi_dma_subsystem_verification/docs/RTL_fix_intro.md) — write-data credit and DECERR response ordering.
-- [Coverage dashboard](axi_dma_subsystem_verification/docs/Coverage_report.png) — 32-test merged coverage report.
+- [Coverage dashboard](axi_dma_subsystem_verification/docs/image/Coverage_report.png) — 32-test merged coverage report.
 - [Final functional-verification report](axi_dma_subsystem_verification/docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md) — regression, coverage, scoreboard, and assertion results.
 
 ## 10. Adding or updating tests

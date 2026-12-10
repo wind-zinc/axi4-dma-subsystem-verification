@@ -21,7 +21,7 @@ The pass criteria for a functional test are:
 
 ### 2.1 `amd_axi_vip_smoke_test`
 
-**Purpose:** Prove that all generated AMD VIP instances can be created, started, and used before the full subsystem environment is involved.
+**Purpose:** Check startup and basic traffic for all five generated AMD VIP instances.
 
 **Scenario:**
 
@@ -30,7 +30,7 @@ The pass criteria for a functional test are:
 - Uses EXT0 to write and read RAM0 at offset `0x100` with a recognizable `0xA5A50000` pattern.
 - Uses EXT1 to write and read RAM1 at offset `0x100` with a recognizable `0x5A5A0001` pattern.
 
-**Checks:** Agent availability, legal AXI/AXI-Lite handshakes, memory response, and readback data. This is also the safest startup diagnostic if a later test reports an AMD READY-X fatal.
+**Checks:** Agent availability, legal AXI/AXI-Lite handshakes, memory response, and readback data. Run this smoke test to diagnose `READY=X` errors during VIP startup.
 
 ### 2.2 `dma_subsys_vip_manager_smoke_test`
 
@@ -38,13 +38,13 @@ The pass criteria for a functional test are:
 
 **Scenario:** Builds `dma_subsys_vip_manager`, waits for its persistent ready event, and checks that the CPU, EXT0, EXT1, MEM0, and MEM1 typed agent handles are all valid.
 
-**Checks:** Configuration retrieval, VIF binding, slave-before-master startup order, and manager lifecycle. It does not perform a DMA transfer.
+**Checks:** Configuration retrieval, VIF binding, slave-before-master startup order, and manager lifecycle.
 
 ### 2.3 `dma_subsys_env_smoke_test`
 
-**Purpose:** Prove that the complete reusable UVM environment builds and connects cleanly.
+**Purpose:** Check UVM environment construction and connections.
 
-**Scenario:** Constructs the VIP manager, monitors, adapter, RAL, predictor, reference model, scoreboard, coverage, sequencers, driver, watchdog, and virtual sequencer without starting a directed data movement.
+**Scenario:** Constructs the VIP manager, monitors, adapter, RAL, predictor, reference model, scoreboard, coverage, sequencers, driver, watchdog, and virtual sequencer and checks the idle environment.
 
 **Checks:** UVM construction/connect phases, configuration propagation, analysis connections, reset observation, and clean end-of-test reconciliation with no pending work.
 
@@ -54,7 +54,7 @@ The pass criteria for a functional test are:
 
 **Scenario:** Uses RAL to access CH0/CH1 SRC and ROUTE registers and reads all three VERSION locations. It performs write, read, mirror, and prediction-oriented operations through the AXI-Lite sequencer/adapter.
 
-**Checks:** Register access policy, expected version value, frontdoor response, little-endian mapping, submap address placement, and mirror updates from actual monitored bus traffic rather than automatic prediction.
+**Checks:** Register access policy, expected version value, frontdoor response, little-endian mapping, submap address placement, and mirror updates from monitored bus traffic.
 
 ## 3. Nominal DMA and ordering tests
 
@@ -88,9 +88,9 @@ The pass criteria for a functional test are:
 
 ### 3.4 `dma_subsys_completion_reorder_test`
 
-**Purpose:** Prove that two independent DMA channels may complete out of issue order without incorrect correlation.
+**Purpose:** Check that completions match their commands when the two channels finish out of issue order.
 
-**Scenario:** Issues CH0 first and deliberately delays the MEM0-side response. A short CH1 command is issued second and is expected to complete before CH0.
+**Scenario:** Issues CH0 first and delays the MEM0 response. The shorter CH1 command starts second and should finish first.
 
 **Checks:** CH1-before-CH0 completion order, per-flow hardware/software tags, independent data results, pending-depth accounting, IRQ behavior, and absence of cross-channel scoreboard aliasing.
 
@@ -108,7 +108,7 @@ The pass criteria for a functional test are:
 
 **Scenario:** CH0 holds one destination with a 1024-byte transfer while CH1 requests the same destination with a 256-byte transfer. A second controlled case creates a short two-cycle wait.
 
-**Checks:** Owner cannot be stolen, waiting request is eventually granted, immediate/short/long wait classes are sampled, payloads remain separate, and the route is released at completion.
+**Checks:** The owner retains its route until release, the waiting request then receives a grant, immediate/short/long wait classes are sampled, payloads remain separate, and the route is released at completion.
 
 ## 4. Length, burst, and AXI attribute tests
 
@@ -175,7 +175,7 @@ The pass criteria for a functional test are:
 
 ### 4.6 `dma_subsys_bus_toggle_closure_test`
 
-**Purpose:** Close remaining reachable bus/address/length toggles without manufacturing illegal crossbar behavior.
+**Purpose:** Exercise programmable AXI bus, address, and length fields.
 
 **Scenario:**
 
@@ -186,13 +186,13 @@ The pass criteria for a functional test are:
 
 **Checks:** AXI-Lite response classes, mapped external write/read data, final-byte legality, maximum legal burst behavior, DMA range-error handling, and address/length rising and falling transitions.
 
-The full-AXI portion intentionally avoids unmapped writes. The imported full AXI crossbar's local decode-miss response path can expose BVALID before upstream AW acceptance, which AMD VIP correctly treats as a protocol fatal. This test therefore targets legal programmable toggles; structurally unreachable high address bits are handled through reviewed exclusions.
+The full AXI stimulus uses mapped writes. On an unmapped write, the imported AXI crossbar can assert `BVALID` before the upstream `AW` handshake and trigger a VIP protocol fatal.
 
 ## 5. Register and AXI-Lite protocol tests
 
 ### 5.1 `dma_subsys_register_access_policy_test`
 
-**Purpose:** Verify the complete software register access contract.
+**Purpose:** Check register permissions, byte strobes, and decode responses.
 
 **Scenario:** Exercises mapped RW, RO, and WO registers; full, partial, and zero WSTRB; invalid offsets inside a decoded 4-KiB block; and addresses outside every block.
 
@@ -212,7 +212,7 @@ The full-AXI portion intentionally avoids unmapped writes. The imported full AXI
 
 **Checks:** Observed VALID presentation order, eventual legal handshakes, response codes, version data, response stability, timeout protection, VIP protocol checks, and project SVA.
 
-The sequence does not require the W handshake to complete before AW. The crossbar legally withholds WREADY until address decode, so requiring data acceptance first would deadlock AMD VIP and the DUT.
+The sequence varies the arrival order of `AWVALID` and `WVALID`. The crossbar withholds `WREADY` until address decode.
 
 ### 5.3 `dma_subsys_axil_condition_closure_test`
 
@@ -251,13 +251,13 @@ The sequence does not require the W handshake to complete before AW. The crossba
 
 ### 6.3 `dma_subsys_status_fault_injection_test`
 
-**Purpose:** Exercise defensive completion/status validation and manager/route fault reporting that legal memory traffic cannot naturally corrupt.
+**Purpose:** Check completion validation and manager and route fault reporting.
 
 **Scenario:** Injects read-tag mismatch, write-length mismatch, route conflict, manager illegal-state/internal fault, unexpected RD0/RD1/WR0/WR1 statuses, and a route fault, followed by reset cleanup.
 
 **Checks:** Fault source and code, global fault pending/IRQ behavior, completion error mapping, route cleanup, test-hook lifetime, and reset recovery.
 
-Restricted test-control hooks are used only for the corrupted fields or impossible defensive state. Ordinary register programming and traffic still use architectural interfaces.
+The test-control interface injects the invalid fields and manager state. Register programming and traffic use the bus interfaces.
 
 ### 6.4 `dma_subsys_status_fault_expansion_test`
 
@@ -277,7 +277,7 @@ Restricted test-control hooks are used only for the corrupted fields or impossib
 
 ### 6.6 `dma_subsys_abort_phase_matrix_test`
 
-**Purpose:** Cover the opposite channel roles and prove recovery after aborts.
+**Purpose:** Check both channel roles and recovery after aborts.
 
 **Scenario:**
 
@@ -285,7 +285,7 @@ Restricted test-control hooks are used only for the corrupted fields or impossib
 - Holds CH1 as route owner while CH0 waits, then aborts the pending CH0 request.
 - Executes clean post-abort transfers in both channel directions.
 
-**Checks:** Correct abort classification, natural route contention, owner/waiter state, route release, clean future commands, data integrity, and IRQ cleanup. Abort requests use the software-visible CTRL register instead of broad internal force.
+**Checks:** Correct abort classification, natural route contention, owner/waiter state, route release, successful subsequent commands, data integrity, and IRQ cleanup. The sequence writes `CTRL.ABORT`.
 
 ## 7. IRQ and reset tests
 
@@ -307,7 +307,7 @@ Restricted test-control hooks are used only for the corrupted fields or impossib
 
 ### 7.3 `dma_subsys_reset_recovery_test`
 
-**Purpose:** Verify reset from idle and active operation and prove post-reset reuse.
+**Purpose:** Check reset from idle and active states and complete a transfer after reset.
 
 **Scenario:** Applies reset while idle, applies reset during a 1024-byte active flow, waits for clean route and IRQ recovery, and then executes a 128-byte CH1-to-CH0 transfer.
 
@@ -321,7 +321,7 @@ Restricted test-control hooks are used only for the corrupted fields or impossib
 
 **Checks:** State entry before reset, clean return to IDLE, route/descriptor hold cleanup, recorded abort status, fault observation, VIP reset requirements, and absence of partial forced transfers.
 
-The test-control interface holds READY low only to keep the manager in a legal backpressured state. The hold is cleared while reset is active; it is not released mid-transfer to manufacture a handshake.
+The test-control interface holds READY low to stall the manager. The sequence releases the hold during reset.
 
 ## 8. Counter and tag rollover tests
 
@@ -353,7 +353,7 @@ Zero-length commands exercise admission, error-completion, and counter state. Th
 
 **Checks:** The sequence verifies command/completion/error counters, expected last errors, destination bytes and guard regions, final route release, idle state, and IRQ cleanup. The common scoreboard reconciles intents, memory traffic, and completions; the independent IRQ model checks cycle-level state. Activity thresholds require simultaneous busy channels, route waiting, external traffic during DMA activity, and source/destination page splitting.
 
-**Coverage:** `descriptor_cg` contains 10 coverpoints and 4 crosses; `activity_cg` contains 2 coverpoints and 1 cross. The latter scores six legal busy/wait combinations and declares the explicitly listed unreachable combinations illegal for unforced stress traffic. Both groups reach 100% in the merged report. See the [functional coverage guide](functional_coverage.md).
+**Coverage:** `descriptor_cg` contains 10 coverpoints and 4 crosses. `activity_cg` contains 2 coverpoints and 1 cross with six legal busy/wait combinations. Both groups reach 100% in the merged report. See the [functional coverage guide](functional_coverage.md).
 
 ```bash
 bash sim/run_vcs_core_amd_vip.sh +UVM_TESTNAME=dma_subsys_random_stress_test +ntb_random_seed=17
@@ -376,7 +376,7 @@ Run from the subsystem project directory. The multi-seed launcher defaults to `1
 | AXI-Lite timing and conditions | register access policy, AXI-Lite protocol timing, AXI-Lite condition closure |
 | Descriptor validation errors | descriptor error |
 | Memory response errors | memory response error, toggle value sweep |
-| Defensive status/fault logic | status fault injection, status fault expansion, FSM reset arc |
+| Status validation and fault reporting | status fault injection, status fault expansion, FSM reset arc |
 | IRQ combinations and masking | IRQ mask multi-pending, IRQ status separation |
 | Reset and FSM arcs | reset recovery, FSM reset arc |
 | Counter/tag toggles | tag counter rollover, legal tag rollover |
@@ -388,7 +388,7 @@ Together these 32 tests reach 100% across all 13 functional covergroups and the 
 
 ## 11. Standalone IRQ model checks
 
-`sim/run_irq_model_checks.sh` verifies the IRQ controller and its independent model without the full UVM/VIP environment. Three default seeds (`17 81 2026`) exercise directed and randomized controller traffic. Five mutation cases check that the model detects dropped done state, dropped enable state, corrupted fault code, incorrect read data, and incorrect write response.
+`sim/run_irq_model_checks.sh` checks the IRQ controller against its independent model in a standalone testbench. Three default seeds (`17 81 2026`) exercise directed and randomized controller traffic. Five mutation cases check that the model detects dropped done state, dropped enable state, corrupted fault code, incorrect read data, and incorrect write response.
 
 A mutation passes when it triggers `IRQ_MODEL_MISMATCH` with the expected mismatch bit. The full subsystem regression also uses this model through `dma_subsys_irq_state_checker`; the standalone flow is a separate model-validation run.
 
@@ -403,8 +403,8 @@ When adding a test, keep the scenario focused and observable:
 1. State the requirement and expected result before writing stimulus.
 2. Reuse `dma_subsys_vseq_base` helpers for programming, memory setup, intent, polling, and readback.
 3. Prefer public registers and AMD VIP configuration over internal force.
-4. Add only the minimum test-control hook required for a defensive path and clear it in all exit paths.
+4. For fault injection, target the required signal or state and clear each override on exit.
 5. Give the scoreboard enough intent to distinguish success, expected error, completion, and IRQ behavior.
 6. Add the sequence include, concrete test file, `.f` entry, and maintained regression-list entry together.
 7. Run the new test alone, the relevant neighboring tests, and finally the complete maintained regression after adding the test to `regression_tests`.
-8. Review coverage object names, not only dashboard percentages, before claiming that the new scenario closed its target.
+8. Check that the intended coverage objects were hit.

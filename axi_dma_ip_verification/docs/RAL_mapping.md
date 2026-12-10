@@ -77,8 +77,8 @@ Bits `[31:11]` read as zero.
 ## 6. Access and Prediction Rules
 
 - `SRC_ADDR`, `DST_ADDR`, `LENGTH`, and `TAG` support byte-granular WSTRB updates.
-- Writes to RO registers complete normally on the bus but do not change architectural state.
+- Writes to RO registers complete normally and leave register state unchanged.
 - Reads of WO command registers return zero.
 - Unimplemented addresses read as zero; writes have no architectural side effect.
-- Descriptor width and validity checks occur when SUBMIT is written. RAL deliberately preserves all 32 staging bits so tests can verify rejection of over-width values.
-- Reading completion-head fields does not pop the queue. Software must separately write `COMP_POP[0]=1`.
+- RAL preserves all 32 staging bits. The descriptor manager checks field width and validity on `SUBMIT`.
+- Completion reads leave the head entry in place. Write `COMP_POP[0]=1` to pop it.

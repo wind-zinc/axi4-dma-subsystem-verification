@@ -1,6 +1,6 @@
 # AXI4 DMA Subsystem Functional Coverage
 
-The merged 32-test regression reaches **100% across 13 covergroups, 77 coverpoints, and 13 crosses**. The model measures accepted operations and observed system behavior, then adds descriptor combinations and concurrency sampling in the random stress sequence.
+All 13 functional covergroups reach **100%** in the merged 32-test report. The model contains 77 coverpoints and 13 crosses, including descriptor combinations and concurrent activity in random stress.
 
 ## Inventory
 
@@ -23,7 +23,7 @@ The merged 32-test regression reaches **100% across 13 covergroups, 77 coverpoin
 
 Environment groups are defined in [`dma_subsys_coverage.svh`](../tb/uvm/env/dma_subsys_coverage.svh). The two stress groups are defined in [`dma_subsys_random_stress_vseq.svh`](../tb/uvm/env/seq_lib/dma_subsys_random_stress_vseq.svh).
 
-![Merged functional covergroups](functional_groups.png)
+![Merged functional covergroups](image/functional_groups.png)
 
 ## Environment sampling
 
@@ -36,7 +36,7 @@ Environment groups are defined in [`dma_subsys_coverage.svh`](../tb/uvm/env/dma_
 | `completion_cg`, `completion_order_cg` | Completion metadata, issue order, completion order and concurrent pending depth |
 | `irq_cg`, `fault_cg`, `reset_cg` | Monitored pending/enables, causes, interrupt consistency, fault events and reset context |
 
-Directed scenarios establish each behavior and cross, including both completion-order directions, all initiator-to-target paths, IRQ cause separation, legal maximum extent, response errors, abort phases, and reset arcs. The [test catalogue](AXI_DMA_Subsystem_Test_Scenarios.md) maps them to maintained tests.
+The [test catalogue](AXI_DMA_Subsystem_Test_Scenarios.md) maps directed scenarios to coverage targets, including completion order, memory paths, IRQ causes, transfer length, errors, aborts, and reset.
 
 ## Stress descriptor coverage
 
@@ -49,7 +49,7 @@ Directed scenarios establish each behavior and cross, including both completion-
 - source and destination 4-KiB split flags; and
 - read and write `OKAY`, `SLVERR`, and `DECERR`, crossed as nine response combinations.
 
-Coverage of generated descriptor classes is paired with sequence and scoreboard checks of the resulting completion, error, and memory behavior. The default stress run combines random traffic with a warm-up and response-pair schedule to exercise the planned combinations.
+The default run combines random traffic with warm-up transfers and scheduled response pairs. Sequences and the scoreboard check completions, errors, and memory contents.
 
 ## Stress activity coverage
 
@@ -66,11 +66,11 @@ Coverage of generated descriptor classes is paired with sequence and scoreboard 
 
 The model applies to normal, unforced integrated stress traffic. A route waiter needs an active competing owner, so a nonzero waiting mask requires both channels busy. Both channels waiting simultaneously is outside that reachable state space.
 
-The implementation gives `waiting=3` an explicit `illegal_bins simultaneous_wait`, and the cross marks `busy in {0,1,2}` with `waiting in {1,2}` as `illegal_bins wait_without_dual_busy`. These values are checked as illegal samples. All six legal cross bins are covered in the merged report. White-box status-fault sequences are separate scenarios and do not sample this stress activity group.
+`illegal_bins simultaneous_wait` flags `waiting=3`. The cross uses `illegal_bins wait_without_dual_busy` for `busy in {0,1,2}` with `waiting in {1,2}`. The merged report covers all six legal cross bins.
 
 ## Coverage interpretation and reproduction
 
-The functional model is distinct from project SVA and structural coverage. The `.el` file applies to structural objects; functional groups use their declared bins and crosses. Ignored values, where present, are explicitly enumerated in the source.
+The `.el` file controls structural exclusions. Functional coverage follows the declared bins and crosses, including the explicit ignored values.
 
 ```bash
 bash sim/run_vcs_core_amd_vip.sh

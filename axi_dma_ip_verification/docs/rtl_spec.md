@@ -6,7 +6,7 @@ This specification describes the modules under `rtl/`.
 
 `axi_dma_ip` is a single-engine, descriptor-driven AXI4 memory-to-memory DMA integration. Software programs a descriptor through AXI4-Lite. The descriptor manager validates and queues the request, the DMA engine moves the byte stream through an internal AXI4-Stream FIFO, and software receives an in-order completion record and optional level-sensitive interrupt.
 
-The checked-in testbench configuration uses:
+The top-level `axi_dma_ip` parameters default to:
 
 | Item | Value |
 |---|---:|
@@ -19,6 +19,8 @@ The checked-in testbench configuration uses:
 | Request/completion FIFO depth | 4 / 4 entries |
 | `ENABLE_UNALIGNED` | `0` |
 | `ENABLE_SG` | `0` |
+
+The integration requires `AXIS_DATA_WIDTH = AXI_DATA_WIDTH`, `AXIS_LAST_ENABLE = 1`, and `ENABLE_SG = 0`.
 
 ## 2. Module Hierarchy
 
@@ -36,7 +38,7 @@ axi_dma_ip
     └── axi_dma_wr
 ```
 
-Project-owned integration RTL is located directly under `rtl/`. `rtl/vendor/verilog_axi/` contains imported Alex Forencich `verilog-axi` DMA and AXI-Lite interface RTL. The archive does not record an exact upstream revision, so no specific vendor commit is claimed.
+Project-owned integration RTL is located directly under `rtl/`. `rtl/vendor/verilog_axi/` contains Alex Forencich `verilog-axi` DMA and AXI-Lite interface RTL.
 
 ## 3. External Interfaces
 
@@ -65,15 +67,15 @@ AXI4-Lite descriptor registers
     -> Completion FIFO and IRQ
 ```
 
-The manager issues the write descriptor before the read descriptor so the write engine is prepared before source data can arrive. That ordering does not require AXI write completion before AXI read completion; the read and write datapaths run concurrently after descriptor issue.
+The manager issues the write descriptor first to prepare the destination engine. After the read descriptor is accepted, the read and write engines run concurrently through the internal stream FIFO.
 
-Only one descriptor executes at a time. Later accepted requests remain in the four-entry Request FIFO and complete in submission order.
+The manager executes descriptors in submission order. Later requests wait in the Request FIFO while the active descriptor completes.
 
 ## 5. `axi_dma_ip`
 
-`axi_dma_ip` integrates the control plane, descriptor manager, DMA engine, stream FIFO, and interrupt output. It connects the DMA read-data stream to the DMA write-data stream through `axis_fifo`; the stream is not exposed at the top-level boundary.
+`axi_dma_ip` integrates the control plane, descriptor manager, DMA engine, stream FIFO, and interrupt output. The internal `axis_fifo` connects the DMA read-data stream to the DMA write-data stream.
 
-The selected integration ties the vendor DMA write-abort input low. Scatter-gather is disabled. Unaligned address shifting is disabled, although aligned transfers with a non-word-multiple length remain legal.
+The vendor DMA `write_abort` input is tied to `0`. The default configuration uses `ENABLE_SG=0` and `ENABLE_UNALIGNED=0`; aligned transfers may end in a partial beat.
 
 ## 6. `dma_desc_manager`
 
@@ -115,7 +117,7 @@ DESC_WIDTH = 2*AXI_ADDR_WIDTH + LEN_WIDTH + TAG_WIDTH
 
 ### 6.3 Admission Rules
 
-A descriptor is accepted only when all of the following are true:
+Descriptor admission requires:
 
 1. Length is nonzero.
 2. Bits above `AXI_ADDR_WIDTH`, `LEN_WIDTH`, and `TAG_WIDTH` are zero in the staging registers.
@@ -124,7 +126,7 @@ A descriptor is accepted only when all of the following are true:
 5. Source and destination ranges do not overlap.
 6. The Request FIFO can accept another entry.
 
-Invalid descriptors set `reject_invalid_sticky`. A legal descriptor presented while the Request FIFO is full sets `reject_full_sticky`. Only accepted descriptors increment `submitted_count`.
+Invalid descriptors set `reject_invalid_sticky`. A legal descriptor presented while the Request FIFO is full sets `reject_full_sticky`. `submitted_count` increments on each accepted submission.
 
 ### 6.4 Completion Assembly
 
@@ -138,7 +140,7 @@ After both DMA status channels complete, the manager records:
 - write-TAG mismatch; and
 - write-length mismatch.
 
-The completion is committed only when the Completion FIFO accepts it. That commit increments `completed_count`. A detected mismatch also sets `status_mismatch_sticky`.
+A Completion FIFO enqueue commits the completion and increments `completed_count`. A detected mismatch also sets `status_mismatch_sticky`.
 
 ## 7. Register Map
 
@@ -187,15 +189,14 @@ All registers are 32 bits wide.
 | 9 | Write TAG mismatch |
 | 10 | Write length mismatch |
 
-Reading completion fields does not pop the queue. Software must read the head fields and then write `COMP_POP[0]=1`.
+Reading completion fields leaves the head entry in place. Writing `COMP_POP[0]=1` removes that entry.
 
-### 7.3 Write Strobes and Unsupported Accesses
+### 7.3 Write Strobes and Access Behavior
 
 - `SRC_ADDR`, `DST_ADDR`, `LENGTH`, and `TAG` update only the byte lanes selected by WSTRB.
 - `CONTROL`, `SUBMIT`, and `COMP_POP` command behavior requires byte lane 0.
-- Writes to RO locations do not change architectural state.
-- Reads of WO locations return zero.
-- Unimplemented reads return zero and unimplemented writes have no architectural side effect.
+- Writes to RO and unimplemented locations leave architectural state unchanged.
+- Reads of WO and unimplemented locations return zero.
 
 ## 8. Interrupt Behavior
 
@@ -205,7 +206,7 @@ IRQ is level-sensitive:
 irq = irq_enable && !completion_fifo_empty
 ```
 
-With IRQ disabled, pending completions do not assert IRQ. With IRQ enabled, IRQ stays high until software pops the final completion.
+With IRQ enabled, pending completions hold IRQ high. Popping the final completion deasserts IRQ.
 
 ## 9. `desc_fifo`
 
@@ -221,7 +222,7 @@ With IRQ disabled, pending completions do not assert IRQ. With IRQ enabled, IRQ 
 | `m_ready` | Input | Dequeue request |
 | `level` | Output | Current occupancy |
 
-When full, the FIFO does not accept a new push on the same cycle as a pop; this can create a one-cycle throughput bubble.
+`s_ready` is high when occupancy is below `DEPTH`; `m_valid` is high when occupancy is nonzero. At full occupancy, a pop makes space available for a push on the following cycle.
 
 ## 10. `axis_fifo`
 
@@ -252,5 +253,3 @@ When full, the FIFO does not accept a new push on the same cycle as a pop; this 
 ## 13. Reset Behavior
 
 Synchronous reset clears descriptor-manager state, request and completion FIFOs, staging registers, counters, sticky status, IRQ enable, and any partially captured DMA status. The selected vendor engines and stream FIFO are reset through the same top-level reset. A new descriptor may be submitted after reset release.
-
-The verification environment explicitly checks reset during an active descriptor and reset arcs from stalled descriptor issue states.

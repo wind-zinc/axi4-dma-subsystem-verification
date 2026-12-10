@@ -42,11 +42,11 @@ Crosses:
 - `op_x_addr = cp_op × cp_addr`
 - `wstrb_x_staging_addr = cp_wstrb_pattern × cp_staging_write_addr`
 
-Primary closure tests: `dma_ral_smoke_test`, `dma_wstrb_test`, `dma_access_policy_test`, `dma_ro_write_protection_test`, `dma_command_noop_test`, and `dma_empty_completion_read_test`.
+Tests: `dma_ral_smoke_test`, `dma_wstrb_test`, `dma_access_policy_test`, `dma_ro_write_protection_test`, `dma_command_noop_test`, and `dma_empty_completion_read_test`.
 
 ## 3. `descriptor_cg`
 
-A successful AXI4-Lite SUBMIT write triggers sampling. The subscriber reconstructs the staging values from observed bus writes; it does not sample a sequence-side prediction. Its instance name is `dma_descriptor_cov`.
+`dma_descriptor_cov` samples the staging values reconstructed from observed AXI4-Lite writes when `SUBMIT` succeeds.
 
 | Coverpoint | Bins |
 |---|---|
@@ -60,7 +60,7 @@ A successful AXI4-Lite SUBMIT write triggers sampling. The subscriber reconstruc
 
 Cross: `boundary_matrix = cp_src_cross_4k × cp_dst_cross_4k`.
 
-Primary closure tests: boundary matrix, length sweep, sub-beat/TAG, invalid descriptor, alignment rejection, address-range rejection, and overlap rejection.
+Tests: boundary matrix, length sweep, sub-beat/TAG, invalid descriptor, alignment rejection, address-range rejection, and overlap rejection.
 
 ## 4. `irq_cg`
 
@@ -78,7 +78,7 @@ Crosses:
 - `enable_x_irq = cp_enable × cp_irq_level`, ignoring `disabled × high`
 - `completion_x_irq = cp_comp_valid × cp_irq_level`, ignoring `empty × high`
 
-Primary closure tests: `dma_irq_mode_test`, `dma_ral_smoke_test`, and `dma_queue_saturation_test`.
+Tests: `dma_irq_mode_test`, `dma_ral_smoke_test`, and `dma_queue_saturation_test`.
 
 ## 5. `manager_status_cg`
 
@@ -113,7 +113,7 @@ QUEUE_LEVELS reads sample both FIFO depths. The instance name is `dma_queue_leve
 
 Cross: `levels_x = cp_request_present × cp_completion_present`.
 
-Primary closure tests: `dma_queue_mid_level_test`, `dma_queue_saturation_test`, and `dma_empty_completion_read_test`.
+Tests: `dma_queue_mid_level_test`, `dma_queue_saturation_test`, and `dma_empty_completion_read_test`.
 
 ## 7. `completion_cg`
 
@@ -144,4 +144,4 @@ Cross: `read_x_write = cp_read × cp_write`.
 
 ## 9. Recorded Result
 
-All seven functional covergroups report 100% in the merged 28-test baseline.
+All seven functional covergroups reach 100% in the merged 28-test report.

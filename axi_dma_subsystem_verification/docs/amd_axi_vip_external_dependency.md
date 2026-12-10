@@ -1,10 +1,8 @@
 # AMD AXI VIP External Dependency
 
-The AMD AXI VIP generated sources are intentionally excluded from this
-repository.  They are proprietary tool output and must be supplied locally by
-an appropriately licensed Vivado 2022.2 installation.
+Generate the AMD AXI VIP sources locally with a licensed Vivado 2022.2 installation.
 
-Set `AXI_VIP_HOME` to an exported source bundle.  The default used by
+Set `AXI_VIP_HOME` to the exported source bundle. The default used by
 `sim/run_vcs_core_amd_vip.sh` is:
 
 ```text
@@ -31,14 +29,14 @@ The five generated instances are fixed by the static test top:
 | `ext_m0_vip`, `ext_m1_vip` | AXI4 masters | 32 / 32 / 4 |
 | `mem0_vip`, `mem1_vip` | AXI4 slaves | 32 / 32 / 6 |
 
-The launcher uses `sim/run_core_amd_vip.f` as the active project file list.
-With no `+UVM_TESTNAME` argument it compiles once, runs the maintained 32-test regression, merges coverage, and invokes URG:
+The launcher compiles `sim/run_core_amd_vip.f`.
+Run the 32-test regression and generate the merged URG report.
 
 ```bash
 bash sim/run_vcs_core_amd_vip.sh
 ```
 
-To run only the infrastructure smoke test, select it explicitly:
+Run the VIP smoke test.
 
 ```bash
 bash sim/run_vcs_core_amd_vip.sh +UVM_TESTNAME=amd_axi_vip_smoke_test
@@ -46,16 +44,14 @@ bash sim/run_vcs_core_amd_vip.sh +UVM_TESTNAME=amd_axi_vip_smoke_test
 
 The smoke test starts all five VIP agents, reads both AXI-Lite channel windows,
 then performs independent write/readback operations through `ext_m0 -> mem0`
-and `ext_m1 -> mem1`. The no-argument command additionally runs the other 31 maintained tests and generates the merged report.
+and `ext_m1 -> mem1`.
 
-To compile and elaborate without starting a simulation, use:
+Compile and elaborate the testbench.
 
 ```bash
 COMPILE_ONLY=1 bash sim/run_vcs_core_amd_vip.sh
 ```
 
-The generated `simv` is started through the launcher with a UVM test name. The launcher supplies each test name while orchestrating the default regression. Inactive VIP agents can leave interface outputs at `X`, which the AMD protocol checker reports as fatal after reset.
+Run `simv` through the launcher so it selects the UVM test and starts the VIP agents. Inactive agents can leave outputs at `X` after reset and trigger a protocol fatal.
 
-An `AMD_AXI_VIP_SMOKE` UVM info message, with no UVM errors or fatals, proves
-that the exported VIP packages, static hierarchy and basic AXI paths are all
-working.  Set `AXI_VIP_HOME` only when using a non-default local location.
+A passing smoke run reports `AMD_AXI_VIP_SMOKE`, `UVM_ERROR=0`, and `UVM_FATAL=0`.

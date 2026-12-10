@@ -39,11 +39,18 @@ The subsystem contains:
 | `axil_crossbar` | 1 | Decodes the software control port to CH0, CH1, and GLOBAL register blocks. |
 | `axis_switch` | 1 | Routes each DMA read stream to the selected DMA write stream. |
 
-### 2.3 Architecture
+### 2.3 RTL Connections
 
-![Dual-channel subsystem architecture](images/subsystem_architecture.svg)
+| Path | Connection |
+| --- | --- |
+| AXI4-Lite control | `s_axil_*` → `axil_crossbar` → CH0/CH1 `dma_ctrl_regs` and `dma_irq_status_ctrl` |
+| Command and descriptor | `dma_ctrl_regs` → `dma_desc_manager` → source read-engine and destination write-engine descriptor ports |
+| Route ownership | `dma_desc_manager` exchanges request, grant, and release signals with `dma_axis_route_ctrl` |
+| AXI-Stream data | Source read FIFO → `axis_switch` → destination write FIFO |
+| AXI memory | DMA0, DMA1, and `s_axi_ext_*` → `axi_crossbar` → `m_axi_mem_*` |
+| Completion and interrupt | Manager completions update channel registers and `dma_irq_status_ctrl`; manager and route faults update global fault state |
 
-The diagram shows the core in the AMD VIP testbench. CPU, EXT0, EXT1, MEM0, and MEM1 are external agents. The RAM-backed wrappers connect synthesizable AXI RAMs to the same two memory-side ports.
+`axi_dma_subsystem_ram_top` connects the two `m_axi_mem_*` outputs to synthesizable `axi_ram` instances. Each RAM implements the corresponding 64 KiB memory window.
 
 ## 3. Configuration
 
@@ -103,8 +110,8 @@ The RAM-backed wrapper connects these ports to two `axi_ram` instances. Integrat
 
 | Signal | Meaning |
 | --- | --- |
-| `subsys_busy[0]` | DMA0 descriptor manager is not idle. |
-| `subsys_busy[1]` | DMA1 descriptor manager is not idle. |
+| `subsys_busy[0]` | DMA0 descriptor-manager lane is active. |
+| `subsys_busy[1]` | DMA1 descriptor-manager lane is active. |
 | `irq_ch[0]` | Enabled CH0 completion or error is pending. |
 | `irq_ch[1]` | Enabled CH1 completion or error is pending. |
 | `irq` | Any channel interrupt or enabled global fault is active. |
@@ -260,7 +267,7 @@ Validation reports the first applicable error in this order:
 6. destination range outside a single RAM window; and
 7. overlapping source and destination byte ranges.
 
-Adjacent ranges are legal. Transfer lengths do not need to be multiples of the 32-bit data width; AXI-Stream KEEP and AXI WSTRB select the valid bytes in a partial final beat.
+Adjacent ranges and partial final beats are legal. AXI-Stream KEEP and AXI WSTRB select the valid bytes in the final beat.
 
 ### 9.2 Execution sequence
 
@@ -283,7 +290,7 @@ Each DMA wrapper has two AXI-Stream FIFOs:
 - the read FIFO buffers data produced by the DMA read engine before the switch; and
 - the write FIFO buffers switched data before the DMA write engine.
 
-The 2-to-2 switch uses `TDEST` to select DMA0 or DMA1 as the destination. Both inputs can reach both outputs. Arbitration is round-robin, and the switch preserves TID rather than rewriting it.
+The 2-to-2 switch uses `TDEST` to select DMA0 or DMA1 as the destination. Both inputs can reach both outputs. Arbitration is round-robin, and the switch preserves TID.
 
 The route controller prevents two active source channels from owning the same destination. It maintains:
 
@@ -379,7 +386,7 @@ Synchronous reset returns the subsystem to an idle, noninterrupting state.
 - Global pending bits, enables, counters, fault status, channel interrupts, and global interrupt clear.
 - AXI-Stream FIFOs, DMA engines, AXI crossbars, and AXI-Lite crossbar receive the same reset.
 
-The RAM contents are controlled by the instantiated memory implementation; resetting the subsystem control logic does not define a memory-clear operation.
+The connected memory implementation determines how RAM contents behave across reset. Subsystem reset clears the control and datapath state listed above.
 
 ## 15. Vendored RTL
 

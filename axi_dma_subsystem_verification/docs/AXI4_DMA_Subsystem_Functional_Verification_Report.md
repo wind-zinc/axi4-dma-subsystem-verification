@@ -2,7 +2,7 @@
 
 ## Result
 
-**The complete 32-test subsystem regression passes. All 13 functional covergroups reach 100%, with zero UVM errors/fatals and zero assertion failures in the merged report.** The regression checks the complete operation contract across two DMA channels, two external masters, shared routes, two memory targets, and software-visible completion and interrupt state.
+**All 32 subsystem tests pass. All 13 functional covergroups reach 100%.** The regression checks shared memory traffic, routing, completions, and interrupts across both DMA channels and both external masters.
 
 | Evidence | Result |
 |---|---|
@@ -17,11 +17,11 @@
 
 The [results table](regression_results.tsv) records each test's verdict, UVM severity counts, IRQ-model comparisons, and scoreboard counts where present.
 
-## Verification contract
+## Verification setup
 
 The DUT is `axi_dma_subsystem_core`, configured for two DMA channels, two external masters, 32-bit AXI addresses/data, 4-bit initiator IDs, 6-bit memory-side IDs, and two 64-KiB memory windows. DMA bursts contain at most 16 beats. The 32-bit AXI-Stream switch connects each read stream to its selected write engine through 32-beat wrapper FIFOs.
 
-Expected intent, observations, and predictions remain distinct:
+The sequences, monitors, and reference models supply the inputs for these checks.
 
 1. Virtual sequences publish owner, route, length, acceptance, completion, and error expectations before activity begins.
 2. AMD VIP and project monitors observe register accesses, AXI traffic, route lifecycle, tags, completions, interrupts, faults, and reset.
@@ -29,7 +29,7 @@ Expected intent, observations, and predictions remain distinct:
 4. A separate cycle-based IRQ model checks pending/enables, counters, fault capture, IRQ outputs, and global AXI4-Lite response behavior.
 5. Project SVA and VIP checkers enforce protocol rules. End checks reject unresolved expected activity, route ownership, incomplete comparisons, and hangs.
 
-The global IRQ model checks RTL state transitions independently of the transaction scoreboard. Passive RAL prediction follows monitored AXI4-Lite accesses.
+The RAL predictor updates register mirrors from monitored AXI4-Lite accesses.
 
 ## Coverage results
 
@@ -47,9 +47,9 @@ The dashboard reports the merged test contributions with the checked-in hierarch
 | Assertion, testbench hierarchy | 91.23% |
 | Functional group | **100.00%** |
 
-The aggregate score and testbench hierarchy score are different URG scopes: the dashboard's overall score is 96.04%, while `tb_axi_dma_core_amd_vip` reports 96.06%. Aggregate assertion coverage includes instrumented VIP/UVM package properties; coverage percentage measures activation, while failure counts establish assertion outcomes.
+URG reports 96.04% overall and 96.06% for `tb_axi_dma_core_amd_vip`. Aggregate assertion coverage includes instrumented VIP and UVM package properties.
 
-![Merged URG dashboard](Coverage_report.png)
+![Merged URG dashboard](image/Coverage_report.png)
 
 ### Functional model
 
@@ -71,9 +71,9 @@ The model contains 13 covergroups, 77 coverpoints, and 13 crosses. All 13 groups
 | Stress `descriptor_cg` | Channel route, RAM path, length, validation and read/write responses | 100% |
 | Stress `activity_cg` | Busy channels and destination-route wait | 100% |
 
-![Functional covergroup report](functional_groups.png)
+![Functional covergroup report](image/functional_groups.png)
 
-The [functional coverage guide](functional_coverage.md) records sampling, group sizes, and the stress activity model's six legal busy/wait combinations. Functional and assertion coverage are merged with `-flex_merge union`; structural coverage follows URG's default merge behavior.
+The [functional coverage guide](functional_coverage.md) records sampling, group sizes, and the stress activity model's six legal busy/wait combinations. URG uses `-flex_merge union` for functional and assertion coverage and its default merge for structural coverage.
 
 ### Structural exclusions
 
@@ -85,7 +85,7 @@ The [functional coverage guide](functional_coverage.md) records sampling, group 
 | FSM transition | 2 |
 | Branch | 2 |
 
-`sim/cm_hier.cfg` defines structural scope. `sim/exclusions/subsystem_unreachable.el` is applied with `-excl_strict`; it addresses configured constants and reviewed unreachable structural objects. It does not waive assertion failures or functional covergroups. The [waiver rationale](AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md) lists the object families and configuration dependencies.
+`sim/cm_hier.cfg` defines structural coverage scope. The launcher applies `sim/exclusions/subsystem_unreachable.el` with `-excl_strict` to configured constants and unreachable structural objects. The [waiver rationale](AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md) lists the object families and configuration dependencies.
 
 ## Concurrent stress results
 
@@ -134,10 +134,10 @@ The status-fault expansion scenario completes a checked 64-byte CH0 transfer aft
 | Length/AXI | `dma_subsys_toggle_value_sweep_test` | PASS | Toggle tags, lengths, addresses, and response encodings across reachable values. |
 | Length/AXI | `dma_subsys_legal_extent_test` | PASS | Exercise the maximum legal 65,536-byte transfer within one RAM window. |
 | Length/AXI | `dma_subsys_axi_attribute_toggle_test` | PASS | Exercise programmable external-master IDs, CACHE, PROT, and related attributes. |
-| Length/AXI | `dma_subsys_bus_toggle_closure_test` | PASS | Exercise remaining reachable bus, address, and length toggles. |
+| Length/AXI | `dma_subsys_bus_toggle_closure_test` | PASS | Exercise bus, address, and length toggles. |
 | AXI-Lite | `dma_subsys_register_access_policy_test` | PASS | Check RW/RO/WO policy, WSTRB behavior, and invalid-address responses. |
 | AXI-Lite | `dma_subsys_axil_protocol_timing_test` | PASS | Check AW/W independence and B/R stability under backpressure. |
-| AXI-Lite | `dma_subsys_axil_condition_closure_test` | PASS | Exercise remaining reachable channel/global register and AXI-Lite conditions. |
+| AXI-Lite | `dma_subsys_axil_condition_closure_test` | PASS | Exercise channel and global register conditions and AXI-Lite timing. |
 | Error/abort | `dma_subsys_descriptor_error_test` | PASS | Check disabled, zero-length, alignment, range, overlap, busy, and route errors. |
 | Error/abort | `dma_subsys_memory_response_error_test` | PASS | Check AXI read/write `SLVERR` and `DECERR` mapping into completion status. |
 | Error/abort | `dma_subsys_status_fault_injection_test` | PASS | Check tag/length/status protection and manager/route fault reporting. |

@@ -10,7 +10,7 @@ The write crossbar in `rtl/vendor/verilog_axi/axil_crossbar_wr.v` handles an unm
 - While a local DECERR occupies the response head, downstream BREADY remains suppressed.
 - Reset clears write selection, drop state, selection validity, and credit state together.
 
-This policy supports independent AW and W arrival and multiple outstanding writes without issuing a response before its data beat or consuming another target's response. Simulation checks enforce credit bounds and valid error-routing state.
+The credit count supports independent AW and W arrival and multiple outstanding writes. Simulation checks enforce credit bounds and valid error-routing state.
 
 ## Verification
 

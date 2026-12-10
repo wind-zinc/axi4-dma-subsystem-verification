@@ -1,6 +1,6 @@
 # AXI4 DMA UVM Test Catalogue
 
-`sim/run_regression.sh` currently maintains 28 UVM tests. This catalogue follows the regression array and the checked-in sequence sources.
+`sim/run_regression.sh` runs the 28 UVM tests listed below.
 
 ## 1. Basic and RAL Access
 
@@ -10,7 +10,7 @@
 | `dma_ral_smoke_test` | `dma_ral_smoke_seq` | Programs SRC, DST, LENGTH, TAG, and SUBMIT through the RAL frontdoor, then reads and pops the completion. |
 | `dma_wstrb_test` | `dma_wstrb_seq` | Exercises all 16 WSTRB patterns across the four descriptor staging registers and checks byte preservation. |
 | `dma_command_noop_test` | `dma_command_noop_seq` | Writes zero data or masked byte lane 0 to SUBMIT, COMP_POP, and sticky clear; verifies that no command pulse occurs. |
-| `dma_ro_write_protection_test` | `dma_ro_write_protection_seq` | Attempts writes to all seven read-only registers and confirms that their values do not change. |
+| `dma_ro_write_protection_test` | `dma_ro_write_protection_seq` | Writes to all seven read-only registers and checks that their values stay unchanged. |
 | `dma_access_policy_test` | `dma_access_policy_seq` | Checks the CONTROL reset value, verifies that WO command registers read as zero, and confirms that writing STATUS has no effect. |
 
 ## 2. Descriptor Validity and Queues
@@ -46,7 +46,7 @@
 |---|---|---|
 | `dma_irq_mode_test` | `dma_irq_mode_seq` | Verifies completion behavior with IRQ disabled and enabled, level hold while completion is pending, and deassertion after the final pop. |
 | `dma_pop_empty_test` | `dma_pop_empty_seq` | Pops an empty Completion FIFO, checks `pop_empty_sticky`, and verifies software clear behavior. |
-| `dma_empty_completion_read_test` | `dma_empty_completion_read_seq` | Reads empty COMP_TAG, COMP_LENGTH, and COMP_STATUS and expects zero without an implicit pop. |
+| `dma_empty_completion_read_test` | `dma_empty_completion_read_seq` | Checks that empty COMP_TAG, COMP_LENGTH, and COMP_STATUS return zero and leave the queue state unchanged. |
 | `dma_reset_recovery_test` | `dma_reset_recovery_seq` | Resets while an 8192-byte descriptor is active with AR stalled, checks reset state and counters, then completes a clean 64-byte transfer. |
 | `dma_sva_activation_test` | `dma_sva_activation_seq` | Activates AXI-Lite request/response stalls, descriptor stalls, PROT toggles, and manager reset arcs; checks all targeted assertion cover properties. |
 

@@ -1,8 +1,8 @@
 # AXI4 DMA IP Verification Plan
 
-The verification target is `axi_dma_ip`: an AXI4-Lite-programmed, queued memory-to-memory DMA with an internal AXI4-Stream FIFO. Verification establishes a complete contract from descriptor programming and admission to byte-level memory effects, completion metadata, queue/counter state, and IRQ.
+`axi_dma_ip` is a queued memory-to-memory DMA with AXI4-Lite control and an internal AXI4-Stream FIFO. The tests check descriptor programming, admission, destination bytes, completion records, queues, counters, and IRQ.
 
-The maintained regression contains 28 tests. Seven functional covergroups measure 43 coverpoints and 7 crosses; 30 assertions and 19 cover properties check protocol and internal behavior. The [test catalogue](case.md) and [coverage guide](coverage_point_introduction.md) provide the executable scenario and bin inventories.
+The maintained regression contains 28 tests. Seven functional covergroups contain 43 coverpoints and 7 crosses. The environment uses 30 assertions and 19 cover properties. The [test catalogue](case.md) and [coverage guide](coverage_point_introduction.md) provide the executable scenario and bin inventories.
 
 ## Configuration
 
@@ -38,11 +38,11 @@ Source and destination share one AXI address space. Accepted descriptors execute
 
 The AXI4-Lite monitor reconstructs programming transactions and feeds a passive `uvm_reg_predictor`. A byte-addressable reference memory starts with the same deterministic contents as the AXI RAM. At descriptor start, the scoreboard snapshots the expected source bytes, then checks accepted writes at `WSTRB` byte-lane granularity and updates expected memory for later descriptors.
 
-The scoreboard checks AR/AW ranges, burst type and size, `WLAST`, destination bytes, completion metadata, and outstanding activity. Error-response sequences check the expected status encoding and injection hit. The AXI memory proxy controls individual channel stalls, queued address requests, and address-selected response errors without deriving expected data from the DUT's implementation.
+The scoreboard checks AR/AW ranges, burst type and size, `WLAST`, destination bytes, completion metadata, and outstanding activity. Error-response sequences check the expected status encoding and injection hit. The AXI memory proxy provides per-channel stalls, queued address requests, and address-selected response errors.
 
 ## Assertions and functional coverage
 
-| Checker | Assertions | Cover properties | Contract |
+| Checker | Assertions | Cover properties | Checks |
 |---|---:|---:|---|
 | `axi_dma_axil_sva` | 5 | 5 | AXI4-Lite stability under stall |
 | `axi_dma_bus_sva` | 14 | 6 | AXI payload stability, legal bursts/sizes, known values and 4-KiB rules |
@@ -59,9 +59,9 @@ bash sim/run_regression.sh
 
 Run from the IP project directory. The launcher compiles once, runs all 28 tests with incrementing seeds, retains per-test logs, and produces a merged VDB and URG report. A focused test can be selected with `TEST=<test_name> SEED=<seed> bash sim/run.sh`.
 
-Completion review requires every scheduled test to pass its explicit checks, no unexpected UVM/SVA/protocol failure, reconciled scoreboard activity, functional-bin coverage, assertion activation, and reviewed structural coverage for the configured feature set. Retain logs, the VDB, and the HTML report together.
+Check test and scoreboard results, UVM and protocol errors, SVA failures and activation, functional bin hits, and structural coverage for the configured features. Keep the test logs, VDB, and URG report together.
 
-The recorded results are **28/28 PASS**, **100% functional coverage**, **100% assertion coverage**, and **96.76% overall URG score**. The [verification report](AXI4_DMA_UVM_Functional_Verification_Report.pdf) preserves the coverage dashboard and the verification conclusions.
+The recorded results are **28/28 PASS**, **100% functional coverage**, **100% assertion coverage**, and **96.76% overall URG score**. The [verification report](AXI4_DMA_UVM_Functional_Verification_Report.pdf) contains the coverage dashboard and regression results.
 
 ## Configuration changes
 

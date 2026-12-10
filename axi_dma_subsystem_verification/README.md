@@ -2,7 +2,7 @@
 
 SystemVerilog/UVM verification environment for a dual-channel AXI4 DMA subsystem. The DUT combines two DMA channels, two external AXI masters, two memory targets, AXI-Lite control registers, AXI-Stream routing, completion tracking, and interrupt/status logic.
 
-The complete RTL architecture and register behavior are documented in [docs/rtl_spec.md](docs/rtl_spec.md).
+See the [RTL specification](docs/rtl_spec.md) for architecture and register behavior.
 
 ## Verification Status
 
@@ -25,13 +25,13 @@ See the [functional verification report](docs/AXI4_DMA_Subsystem_Functional_Veri
 
 All tests report `UVM_ERROR=0` and `UVM_FATAL=0`, with no project SVA or AMD VIP protocol errors. The aggregate assertion value includes VIP/UVM packages; the merged assertion report records zero failures.
 
-![Subsystem coverage dashboard](docs/Coverage_report.png)
+![Subsystem coverage dashboard](docs/image/Coverage_report.png)
 
 The [32-test results table](docs/regression_results.tsv) lists each test and its simulation counts.
 
 ## RTL Architecture
 
-![Dual-channel subsystem architecture](docs/images/subsystem_architecture.svg)
+![Dual-channel subsystem architecture](docs/image/subsystem_architecture.svg)
 
 The testbench instantiates `axi_dma_subsystem_core`. EXT0 and EXT1 are external AXI masters; MEM0 and MEM1 VIPs provide the two 64-KiB memory targets. The route controller manages destination ownership, and stream `TDEST` selects the write engine through the 2-to-2 switch.
 
@@ -60,7 +60,19 @@ axi_dma_subsystem_verification/
 |   |-- run_random_stress.sh    Compile-once multi-seed stress regression
 |   |-- cm_hier.cfg              Coverage hierarchy configuration
 |   `-- exclusions/              Reviewed structural exclusions
-`-- docs/                        RTL, test, coverage, dependency, and result documents
+`-- docs/
+    |-- image/                   Coverage screenshots and architecture
+    |   |-- Coverage_report.png
+    |   |-- functional_groups.png
+    |   `-- subsystem_architecture.svg
+    |-- rtl_spec.md
+    |-- AXI_DMA_Subsystem_Test_Scenarios.md
+    |-- functional_coverage.md
+    |-- AXI4_DMA_Subsystem_Functional_Verification_Report.md
+    |-- regression_results.tsv
+    |-- AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md
+    |-- amd_axi_vip_external_dependency.md
+    `-- RTL_fix_intro.md
 ```
 
 ## Requirements
@@ -169,9 +181,9 @@ The regression covers environment startup, RAL access, bidirectional transfers, 
 - [Functional coverage guide](docs/functional_coverage.md) — group inventory, sampling, and the six legal busy/wait combinations.
 - [Functional verification report](docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md)
 - [Coverage waiver rationale](docs/AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md)
-- [Coverage dashboard](docs/Coverage_report.png)
+- [Coverage dashboard](docs/image/Coverage_report.png)
 
-![All 13 functional covergroups](docs/functional_groups.png)
+![All 13 functional covergroups](docs/image/functional_groups.png)
 
 ## Adding a Test
 
@@ -191,7 +203,7 @@ For a new coverage item, define its sampling event and legal value space, then a
 | --- | --- |
 | [RTL specification](docs/rtl_spec.md) | Architecture, interfaces, configuration, registers, data flow, state machines, errors, interrupts, and reset. |
 | [Test scenarios](docs/AXI_DMA_Subsystem_Test_Scenarios.md) | Stimulus, checks, and pass criteria for all maintained tests. |
-| [Verification report](docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md) | Regression, coverage, assertion, scoreboard, and sign-off results. |
+| [Verification report](docs/AXI4_DMA_Subsystem_Functional_Verification_Report.md) | Regression, coverage, assertion, and scoreboard results. |
 | [Functional coverage guide](docs/functional_coverage.md) | Groups, sampling, crosses, and legal stress states. |
 | [Coverage waiver rationale](docs/AXI_DMA_Subsystem_Coverage_Waiver_Rationale.md) | Structural exclusion inventory and reachability analysis. |
 | [AMD AXI VIP dependency](docs/amd_axi_vip_external_dependency.md) | Generated VIP layout, interfaces, and launcher configuration. |

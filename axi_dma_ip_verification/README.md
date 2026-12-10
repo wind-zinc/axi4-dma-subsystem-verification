@@ -8,7 +8,7 @@
 
 > A multi-descriptor AXI4 memory-to-memory DMA IP with an AXI-Lite control plane and a coverage-driven UVM verification environment.
 
-This project integrates a queued descriptor manager with a vendored AXI DMA read/write engine. Software or a verification sequence programs source address, destination address, byte length, and tag through AXI4-Lite. The IP then moves data through an internal AXI4-Stream FIFO, records completion status, and raises a level-sensitive interrupt when enabled.
+The IP combines a descriptor manager with the AXI DMA read and write engines. Software or a verification sequence programs source address, destination address, byte length, and tag through AXI4-Lite. The IP then moves data through an internal AXI4-Stream FIFO, records completion status, and raises a level-sensitive interrupt when enabled.
 
 The verification platform includes an active AXI-Lite agent, UVM RAL, a controllable AXI memory proxy, a byte-accurate reference model, an end-to-end scoreboard, functional coverage, SVA, and a 28-test VCS regression.
 
@@ -31,7 +31,7 @@ The verification platform includes an active AXI-Lite agent, UVM RAL, a controll
 
 <img src="docs/images/dma_ip_architecture.svg" width="650px" >
 
-The IP exposes one AXI4 master interface. Source and destination addresses refer to regions in the same external memory address space; the testbench connects that interface to a single 64 KiB AXI RAM through a verification-only proxy.
+The IP uses one AXI4 master port for source reads and destination writes. The testbench connects that port to a shared 64 KiB RAM through `axi_mem_proxy`.
 
 ### Control Path
 
@@ -141,7 +141,7 @@ The UVM register block maps all 14 control and status registers. A custom adapte
 
 ### Memory Proxy and RAM Model
 
-The verification-only AXI proxy sits between the DUT and `axi_ram`. It supports:
+The AXI proxy connects the DUT to `axi_ram` and provides the following controls.
 
 - Independent AW, W, B, AR, and R channel stalls
 - Address-matched read and write response injection
@@ -221,7 +221,7 @@ The regression contains 28 tests. Three reusable sequence bases support 25 scena
 | Test                             | Primary sequence                | Purpose                                                                 |
 | :------------------------------- | :------------------------------ | :---------------------------------------------------------------------- |
 | `dma_wstrb_test`                 | `dma_wstrb_seq`                 | All 16 WSTRB patterns across the four descriptor staging registers      |
-| `dma_access_policy_test`         | `dma_access_policy_seq`         | Write-only reads and benign writes to protected status space            |
+| `dma_access_policy_test`         | `dma_access_policy_seq`         | Zero readback from write-only registers and writes to read-only status            |
 | `dma_ro_write_protection_test`   | `dma_ro_write_protection_seq`   | Writes to all seven read-only registers leave values unchanged          |
 | `dma_command_noop_test`          | `dma_command_noop_seq`          | Zero-strobe and zero-data command writes do not generate command pulses |
 | `dma_empty_completion_read_test` | `dma_empty_completion_read_seq` | Empty completion-head registers return zero                             |
